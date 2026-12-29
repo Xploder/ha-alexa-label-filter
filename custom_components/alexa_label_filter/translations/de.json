@@ -45,12 +45,15 @@
           "delay": "Verzögerung",
           "protect": "Mehrfachlöschungen sperren",
           "diagnostics": "Diagnoseentitäten",
-          "migrate": "YAML-Übernahme prüfen (Optionen unverändert lassen, Sync aus)"
+          "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)"
+        },
+        "data_description": {
+          "migrate": "Zeigt, welche Entitäten aus include_entities das Freigabe-Label erhalten würden. Erst nach deiner Bestätigung werden Labels hinzugefügt. Lass die anderen Optionen unverändert und die automatische Synchronisierung ausgeschaltet."
         }
       },
       "confirm": {
-        "title": "Migration",
-        "description": "YAML-Liste {native}\n\nLabel hinzufügen bei {add}\n\nAktuell und nach Übernahme mit Nur Label bei gleichen Geräteoptionen {after}",
+        "title": "Freigabe-Label aus der YAML-Liste übernehmen",
+        "description": "Entitäten in include_entities\n\n{native}\n\nDiese Entitäten erhalten das Freigabe-Label\n\n{add}\n\nFreigegebene Entitäten nach der Übernahme im Modus „Nur Label“ bei gleichen Geräteoptionen\n\n{after}",
         "data": {
           "confirm": "Labels jetzt zuweisen"
         }

@@ -42,7 +42,7 @@ filter:
 ### 2. Review and apply labels
 
 1. Install the integration, restart Home Assistant and select **YAML or label** with a new, empty label. Run `alexa_label_filter.list_exposed`. In this mode, removing a label leaves YAML-listed entities accessible.
-2. Open **Configure** again. Leave all settings unchanged, keep automatic updates off and select **Preview YAML migration**.
+2. Open **Configure** again. Leave all settings unchanged, keep automatic updates off and select **Assign the exposure label to YAML entities (preview)**.
 3. Compare the YAML list, proposed label assignments and projected access in **Label only** mode. Save the preview for rollback. The assistant adds labels only to registered YAML entities that currently qualify for exposure. Review hidden, excluded and unsupported entries separately.
 4. Select **Apply labels now** to confirm. The assistant preserves other labels. If the operation is interrupted, check for partially applied changes before retrying.
 5. Optionally select **YAML and label** to check which entities meet both conditions.

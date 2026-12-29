@@ -45,12 +45,15 @@
           "delay": "Delay",
           "protect": "Block multiple deletions",
           "diagnostics": "Diagnostic entities",
-          "migrate": "Preview YAML migration (leave options unchanged, sync off)"
+          "migrate": "Assign the exposure label to YAML entities (preview)"
+        },
+        "data_description": {
+          "migrate": "Review which entities in include_entities would receive the exposure label. Labels are added only after you confirm. Leave other settings unchanged and automatic updates off."
         }
       },
       "confirm": {
-        "title": "Migration",
-        "description": "YAML list {native}\n\nAdd label to {add}\n\nCurrent and projected label-only access with the same device settings {after}",
+        "title": "Review label assignments for YAML entities",
+        "description": "Entities in include_entities\n\n{native}\n\nEntities that will receive the exposure label\n\n{add}\n\nExpected access in Label only mode with the same device settings\n\n{after}",
         "data": {
           "confirm": "Apply labels now"
         }

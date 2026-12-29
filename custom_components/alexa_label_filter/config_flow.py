@@ -13,13 +13,32 @@ from .exposure import labels_ready
 
 
 def form(flow, step, values, error=None):
-    default = lr.async_get(flow.hass).async_get_label_by_name("Alexa")
+    registry = lr.async_get(flow.hass)
+    default = registry.async_get_label_by_name("Alexa")
     suggested = {"label": default.label_id} if default else {}
     suggested.update(values)
+    # Send display names with the stored IDs, even before the frontend loads labels.
+    choices: list[s.SelectOptionDict] = [
+        {"value": label.label_id, "label": label.name}
+        for label in sorted(
+            registry.async_list_labels(), key=lambda item: item.name.casefold()
+        )
+    ]
+
+    def label_field(key):
+        if not choices or (
+            suggested.get(key) and not registry.async_get_label(suggested[key])
+        ):
+            # Keep deleted IDs visible for correction. Never silently drop an exclusion.
+            return s.LabelSelector()
+        return s.SelectSelector(
+            {"options": choices, "mode": s.SelectSelectorMode.DROPDOWN}
+        )
+
     schema = vol.Schema(
         {
-            vol.Required("label"): s.LabelSelector(),
-            vol.Optional("exclude"): s.LabelSelector(),
+            vol.Required("label"): label_field("label"),
+            vol.Optional("exclude"): label_field("exclude"),
             vol.Required("mode", default="label"): s.SelectSelector(
                 {"options": ["label", "or", "and"], "translation_key": "mode"}
             ),

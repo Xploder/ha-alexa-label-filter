@@ -173,3 +173,48 @@ async def test_migration_template(hass):
     hass.states.async_set("script.example", "off")
     result = Template(source, hass).async_render(parse_result=False)
     assert result.split() == ["-", "scene.example", "-", "script.example"]
+
+
+async def test_reopen_label_choices(hass):
+    """The serialized form must resolve stored IDs without client-side lookups."""
+    import probatio
+    from homeassistant.helpers import config_validation as cv
+    from homeassistant.helpers import label_registry as lr
+
+    hass.config.components.add("alexa")
+    registry = lr.async_get(hass)
+    excluded = registry.async_create("Alexa Exclude")
+    manager = hass.config_entries
+    flow = await manager.flow.async_init(DOMAIN, context={"source": "user"})
+    values = {"label": "alexa", "exclude": excluded.label_id}
+    entry = (await manager.flow.async_configure(flow["flow_id"], values))["result"]
+    await hass.async_block_till_done()
+    for name in ("Alexa", "Wohnbereich"):
+        if name != "Alexa":
+            registry.async_update("alexa", name=name)
+        flow = await manager.options.async_init(entry.entry_id)
+        fields = {
+            field["name"]: field
+            for field in probatio.to_field_list(
+                flow["data_schema"], custom_serializer=cv.custom_serializer
+            )
+        }
+        for key, expected in (("label", name), ("exclude", "Alexa Exclude")):
+            field = fields[key]
+            assert field["description"]["suggested_value"] == values[key]
+            select = field["selector"]["select"]
+            assert select["mode"] == "dropdown"
+            assert {"value": values[key], "label": expected} in select["options"]
+        assert "migrate" not in fields
+        await manager.options.async_configure(flow["flow_id"], values)
+        await hass.async_block_till_done()
+        assert entry.options["label"] == "alexa"
+        assert entry.options["exclude"] == excluded.label_id
+
+    registry.async_delete(excluded.label_id)
+    flow = await manager.options.async_init(entry.entry_id)
+    result = await manager.options.async_configure(flow["flow_id"], values)
+    assert result["errors"] == {"base": "invalid"}
+    assert entry.options["exclude"] == excluded.label_id
+    manager.options.async_abort(flow["flow_id"])
+    await manager.async_unload(entry.entry_id)
