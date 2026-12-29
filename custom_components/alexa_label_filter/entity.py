@@ -8,6 +8,7 @@ class Diagnostic(Entity):
 
     def __init__(self, entry, key):
         self.runtime = entry.runtime_data
+        self.key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
         self.entity_id = f"{self.platform_domain}.alexa_label_filter_{key}"

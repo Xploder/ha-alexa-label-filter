@@ -45,10 +45,12 @@
           "delay": "Verzögerung",
           "protect": "Mehrfachlöschungen sperren",
           "diagnostics": "Diagnoseentitäten",
-          "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)"
+          "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)",
+          "manage": "Alexa-Geräte verwalten"
         },
         "data_description": {
-          "migrate": "Zeigt, welche Entitäten aus include_entities das Freigabe-Label erhalten würden. Erst nach deiner Bestätigung werden Labels hinzugefügt. Lass die anderen Optionen unverändert und die automatische Synchronisierung ausgeschaltet."
+          "migrate": "Zeigt, welche Entitäten aus include_entities das Freigabe-Label erhalten würden. Erst nach deiner Bestätigung werden Labels hinzugefügt. Lass die anderen Optionen unverändert und die automatische Synchronisierung ausgeschaltet.",
+          "manage": "Hier kannst du auch Namen und Kategorien aus YAML übernehmen. Aufgabe auswählen und OK drücken. Änderungen an den Einstellungen unten bitte separat speichern."
         }
       },
       "confirm": {
@@ -57,6 +59,39 @@
         "data": {
           "confirm": "Labels jetzt zuweisen"
         }
+      },
+      "choose": {
+        "title": "Freigegebene oder bereits bearbeitete Entität wählen",
+        "data": {
+          "entity": "Entität"
+        }
+      },
+      "edit": {
+        "title": "Alexa-Name und Kategorie",
+        "description": "**{entity}**\n\nAktuelle Werte für die Gerätesuche · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nEin leeres Feld verwendet YAML oder den Standard von Home Assistant. Die Kategorie ändert nur die Darstellung. Freigabe und Funktionen bleiben gleich.",
+        "data": {
+          "name": "Alexa-Name",
+          "display_categories": "Alexa-Anzeigekategorie",
+          "reset": "Beide Felder auf YAML oder Standard zurücksetzen"
+        }
+      },
+      "import_yaml": {
+        "title": "YAML-Übernahme prüfen",
+        "description": "Diese Werte aus entity_config übernehmen. Bestehende UI-Werte, YAML-Dateien und Freigaben bleiben unverändert.\n\n{items}\n\nOhne Registereintrag übersprungen · {skipped}",
+        "data": {
+          "confirm": "Diese Werte übernehmen"
+        }
+      },
+      "deletions": {
+        "title": "Löschungen bei Alexa prüfen",
+        "description": "Das Entfernen dieser Geräte kann Alexa-Routinen beeinträchtigen. Prüfe die Liste sorgfältig.\n\n{items}",
+        "data": {
+          "confirm": "Diese Löschungen einmalig erlauben"
+        }
+      },
+      "overview": {
+        "title": "Alexa-Freigaben",
+        "description": "**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}"
       }
     },
     "error": {
@@ -67,10 +102,13 @@
       "need_list": "YAML-Modi benötigen eine gefüllte Liste include_entities. Wähle für den Sperrfilter Nur Label.",
       "unsupported_rules": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu.",
       "overlap": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu.",
-      "invalid_mode": "Wähle einen gültigen Freigabemodus."
+      "invalid_mode": "Wähle einen gültigen Freigabemodus.",
+      "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt."
     },
     "abort": {
-      "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut."
+      "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut.",
+      "empty": "Für diese Aufgabe gibt es keine passenden Einträge.",
+      "no_import": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}"
     }
   },
   "selector": {
@@ -80,17 +118,64 @@
         "or": "YAML oder Label",
         "and": "YAML und Label"
       }
+    },
+    "manage": {
+      "options": {
+        "edit": "Alexa-Namen und Kategorie bearbeiten",
+        "import_yaml": "Namen und Kategorien aus YAML übernehmen",
+        "overview": "Freigaben und gesperrte Entitäten prüfen",
+        "deletions": "Blockierte Löschungen prüfen"
+      }
     }
   },
   "entity": {
     "binary_sensor": {
       "healthy": {
         "name": "Alexa Label Filter funktionsfähig"
+      },
+      "events_available": {
+        "name": "Alexa Label Filter – Ereignisversand eingerichtet"
       }
     },
     "sensor": {
       "exposed_entities": {
         "name": "Alexa Label Filter freigegebene Entitäten"
+      },
+      "excluded_entities": {
+        "name": "Alexa Label Filter – Ausgeschlossene Entitäten"
+      },
+      "unsupported_entities": {
+        "name": "Alexa Label Filter – Nicht unterstützte Entitäten"
+      },
+      "pending_changes": {
+        "name": "Alexa Label Filter – Ausstehende Änderungen"
+      },
+      "last_sync": {
+        "name": "Alexa Label Filter – Letzte erfolgreiche Synchronisierung"
+      },
+      "sync_status": {
+        "name": "Alexa Label Filter – Synchronisierungsstatus",
+        "state": {
+          "off": "Aus",
+          "idle": "Bereit",
+          "running": "Läuft",
+          "unavailable": "Gateway nicht verfügbar",
+          "protected": "Geschützt",
+          "failed": "Fehlgeschlagen",
+          "stale": "Während der Synchronisierung geändert",
+          "ok": "Aktuell"
+        }
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Alexa Label Filter – Freigaben prüfen"
+      },
+      "sync": {
+        "name": "Alexa Label Filter – Änderungen synchronisieren"
+      },
+      "resend": {
+        "name": "Alexa Label Filter – Alle freigegebenen Geräte erneut senden"
       }
     }
   },
@@ -138,6 +223,10 @@
     "deny_failed": {
       "title": "Alexa Label Filter – Handlungsbedarf",
       "description": "Der native Alexa-Filter hat die Sperrprüfung nicht bestanden. Prüfe die aktive Core-Konfiguration."
+    },
+    "renamed": {
+      "title": "Alexa-Entitäts-ID geändert",
+      "description": "Die Entitäts-ID hat sich von {old} zu {new} geändert. Die Entität kann in Alexa als neues Gerät erscheinen. Prüfe Routinen, alte Geräte in der Alexa-App und Verweise in YAML."
     }
   },
   "services": {

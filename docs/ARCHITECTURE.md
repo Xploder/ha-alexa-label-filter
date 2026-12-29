@@ -4,7 +4,7 @@ Compared [Core](https://github.com/home-assistant/core/tree/2026.12.3/homeassist
 
 On 2026.12.3 handlers discovery checks each adapter, smart_home.async_handle_message delegates endpoint validation to state_report.AlexaDirective.load_entity before dispatch, and the proactive listener checks each state change. Already accepted work cannot be revoked. Authorization and endpoint-free directives do not check entity access. Native report senders do not recheck policy. Auth and config store remain owned by Core.
 
-No config reference in hass.data. Use the existing POST route and the named view captured by helpers.http.request_handler_factory. This private closure is a compatibility risk. Validate exact classes, owner, path and method before shadowing only the instance method. Remove only our own override. Never patch the class, Cloud or shared filter. Reject unrecognized layouts. Use direct registry reads for immediate revocation, avoiding event delivery lag and cache invalidation races.
+No config reference in hass.data. Use the existing POST route and the named view captured by helpers.http.request_handler_factory. This private closure is a compatibility risk. Validate exact classes, owner, path and method before shadowing the instance method. Remove only our own override. Never patch the class, Cloud or shared filter. Reject unrecognized layouts. Use direct registry reads for immediate revocation, avoiding event delivery lag and cache invalidation races.
 
 [alexa-local](https://github.com/marijneken/alexa-local) checks entity/device labels, listens for registry changes and delays a diff before AddOrUpdate/Delete. We use the idea independently, without copying bridge code or replacing the skill. Native senders require separate authorization and confirmed HTTP success.
 
@@ -12,6 +12,7 @@ No config reference in hass.data. Use the existing POST route and the named view
 
 - hass.http.app.router.routes(), POST resource.canonical, route.handler closure variables view and handler, SmartHomeView.url, SmartHomeView.smart_home_config.
 - smart_home.AlexaConfig.should_expose, its bound origin and signature, _config["filter"], EntityFilter.config, empty_filter and explicit inclusion/exclusion. The original bound method remains saved. Removing the instance shadow restores class lookup without overwriting a later patch.
+- The manual instance uses a shallow copy of `_config` with a merged `entity_config` mapping. A registry ID identifies each override. Unload restores the original mapping when the integration still owns the copy. The editor uses `DisplayCategory`, `TRANSLATION_TABLE`, `friendly_name()` and `display_categories()`.
 - entities.ENTITY_ADAPTERS, interfaces(), supported_locales and serialize_discovery(). No replacement endpoint ID generator.
 - should_report_state, endpoint, async_get_access_token(), async_invalidate_access_token(), state_report.async_send_add_or_update_message and async_send_delete_message. Sync is checked separately. No direct writes to Core auth preferences.
 

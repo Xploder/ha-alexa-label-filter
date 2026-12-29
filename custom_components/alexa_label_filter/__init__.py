@@ -1,6 +1,7 @@
 """Manual Alexa label filter."""
 
-from homeassistant.core import SupportsResponse, callback
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import CoreState, SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -11,7 +12,7 @@ from homeassistant.helpers.importlib import async_import_module
 from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN, PLATFORMS
-from .exposure import labels_ready
+from .exposure import GRANTS, candidates, labels_ready, reason
 
 
 def issue(hass, key, present, translation_key=None):
@@ -36,8 +37,30 @@ class Runtime:
         self.listeners = set()
         self.timer = None
         self.count = 0
+        self.excluded = 0
+        self.unsupported = 0
+        self.selected = set()
         self.healthy = False
         self.sync = None
+
+    def overview(self):
+        registry = er.async_get(self.hass)
+        groups: dict[str, list[str]] = {}
+        for eid in sorted(
+            candidates(self.hass, self.entry.options, self.hook.listed_ids())
+        ):
+            key = reason(
+                self.hass, self.entry.options, self.hook.native, registry.async_get(eid)
+            )
+            if not self.hook.active:
+                key = "policy"
+            elif key in GRANTS:
+                if not self.hass.states.get(eid):
+                    key = "missing"
+                elif not self.hook.allowed(eid):
+                    key = "unsupported"
+            groups.setdefault(key, []).append(eid)
+        return groups
 
     def exposed(self):
         return sorted(
@@ -51,14 +74,18 @@ class Runtime:
         self.timer = None
         self.hook.error = None
         try:
-            self.count = len(self.exposed())
+            groups = self.overview()
+            self.selected = {eid for ids in groups.values() for eid in ids}
+            self.count = sum(len(groups.get(key, ())) for key in GRANTS)
+            self.unsupported = len(groups.get("unsupported", ()))
+            self.excluded = len(self.selected) - self.count - self.unsupported
             self.healthy = (
                 self.hook.active
                 and labels_ready(self.hass, self.entry.options)
                 and not self.hook.error
             )
         except Exception:
-            self.count = 0
+            self.count = self.excluded = self.unsupported = 0
             self.healthy = False
             self.hook.error = "registry"
         issue(self.hass, "policy", not self.healthy)
@@ -67,14 +94,40 @@ class Runtime:
             "events",
             self.entry.options["auto"] and not (self.sync and self.hook.events),
         )
+        self.notify()
+
+    @callback
+    def notify(self):
         for listener in tuple(self.listeners):
             listener()
 
     @callback
-    def changed(self, *args):
+    def changed(self, event=None):
+        if getattr(event, "event_type", None) == er.EVENT_ENTITY_REGISTRY_UPDATED:
+            if event.data.get("old_entity_id") or event.data.get("action") in (
+                "create",
+                "remove",
+            ):
+                self.hook.apply_metadata(self.entry.data.get("overrides", {}))
+            if (old := event.data.get("old_entity_id")) and (
+                old in self.selected or old in self.hook.yaml
+            ):
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    "renamed",
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="renamed",
+                    translation_placeholders={
+                        "old": old,
+                        "new": event.data["entity_id"],
+                    },
+                )
+
         if not self.timer:
             self.timer = self.hass.loop.call_later(0.5, self.refresh)
-        if self.sync and self.hass.is_running:
+        if self.sync and self.hass.state is CoreState.running:
             self.sync.schedule()
 
     def close(self):
@@ -104,6 +157,7 @@ async def async_setup_entry(hass, entry):
         issue(hass, key, False)
     runtime = entry.runtime_data = Runtime(hass, entry, hook)
     entry.async_on_unload(runtime.close)
+    hook.apply_metadata(entry.data.get("overrides", {}))
     if entry.options["auto"]:
         try:
             sync = await async_import_module(hass, f"{__package__}.sync")
@@ -118,6 +172,32 @@ async def async_setup_entry(hass, entry):
         lr.EVENT_LABEL_REGISTRY_UPDATED,
     ):
         entry.async_on_unload(hass.bus.async_listen(event, runtime.changed))
+
+    @callback
+    def availability(data):
+        if data["entity_id"] not in runtime.selected and not (
+            runtime.sync and data["entity_id"] in runtime.sync.seen
+        ):
+            return False
+
+        def ready(state):
+            return (
+                state is not None
+                and state.state not in ("unknown", "unavailable")
+                and not state.attributes.get("restored")
+            )
+
+        return (
+            ready(data.get("old_state")) != ready(data.get("new_state"))
+            or data.get("new_state") is None
+            or data.get("old_state") is None
+        )
+
+    entry.async_on_unload(
+        hass.bus.async_listen(
+            EVENT_STATE_CHANGED, runtime.changed, event_filter=availability
+        )
+    )
     entry.async_on_unload(start.async_at_started(hass, runtime.changed))
     runtime.refresh()
     if entry.options["diagnostics"]:
@@ -162,5 +242,5 @@ async def async_remove_entry(hass, entry):
     from homeassistant.helpers.storage import Store
 
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
-    for key in ("policy", "events", "fallback", "incompatible"):
+    for key in ("policy", "events", "fallback", "incompatible", "renamed"):
         issue(hass, key, False)

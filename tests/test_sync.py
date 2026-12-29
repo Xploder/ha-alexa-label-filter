@@ -21,7 +21,9 @@ def sync(hass, monkeypatch):
     monkeypatch.setattr(state_report, "async_get_clientsession", lambda _: client)
     er.async_get(hass).async_update_entity("switch.desk", labels={"alexa"})
     worker = Sync(
-        SimpleNamespace(hook=hook, hass=hass, entry=SimpleNamespace(entry_id="local"))
+        SimpleNamespace(
+            notify=Mock(), hook=hook, hass=hass, entry=SimpleNamespace(entry_id="local")
+        )
     )
     worker.post = client.post
     return worker
@@ -72,17 +74,17 @@ async def test_guard(hass, sync, monkeypatch):
     hass.states.async_set("switch.two", "on")
     reg.async_update_entity("switch.two", labels={"alexa"})
     await sync.run()
-    assert sync.post.call_count == 2
+    assert sync.post.call_count == 1
     for eid in ("switch.desk", "switch.two"):
         reg.async_update_entity(eid, labels=set())
     await sync.run()
     assert sync.status == "protected"
-    assert sync.post.call_count == 2
-    assert not await sync.deliver("switch.two", "stale")
+    assert sync.post.call_count == 1
+    assert not await sync.deliver({"switch.two": "stale"})
     monkeypatch.setattr(sync, "signature", Mock(side_effect=RuntimeError))
     await sync.run()
     assert sync.status == "failed"
-    assert sync.post.call_count == 2
+    assert sync.post.call_count == 1
 
 
 async def test_cancel(sync):
@@ -123,3 +125,60 @@ async def test_missing_auth(sync, hass):
     await sync.run()
     assert sync.status == "protected"
     sync.post.assert_not_called()
+
+
+async def test_stale_approval(hass, sync):
+    reg = er.async_get(hass)
+    reg.async_get_or_create("switch", "demo", "two", suggested_object_id="two")
+    hass.states.async_set("switch.two", "on")
+    reg.async_update_entity("switch.two", labels={"alexa"})
+    await sync.run()
+    for eid in ("switch.desk", "switch.two"):
+        reg.async_update_entity(eid, labels=set())
+    await sync.run()
+    snapshot = sync.blocked
+    assert len(snapshot) == 2
+    reg.async_update_entity("switch.two", labels={"alexa"})
+    assert not sync.approve(snapshot)
+    reg.async_update_entity("switch.two", labels=set())
+    assert sync.approve(snapshot)
+    reg.async_update_entity("switch.two", labels={"alexa"})
+    await hass.async_block_till_done()
+    assert sync.status == "stale"
+    assert sync.post.call_count == 1
+
+
+async def test_batches_and_rate_limit(sync, hass, monkeypatch):
+    reg = er.async_get(hass)
+    for i in range(10):
+        eid = reg.async_get_or_create(
+            "switch", "demo", str(i), suggested_object_id=f"desk_{i}"
+        ).entity_id
+        hass.states.async_set(eid, "on")
+        reg.async_update_entity(eid, labels={"alexa"})
+    sleep = AsyncMock()
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    sync.post.side_effect = [
+        Mock(status=429, headers={"Retry-After": "7"}),
+        Mock(status=202),
+        Mock(status=202),
+    ]
+    await sync.run()
+    assert sleep.call_args_list[0].args[0] > 6
+    assert [
+        len(call.kwargs["json"]["event"]["payload"]["endpoints"])
+        for call in sync.post.call_args_list
+    ] == [10, 10, 1]
+    assert sync.status == "ok"
+    assert sync.pending_count == 0
+
+
+async def test_unavailable_stays_known(sync, hass):
+    await sync.run()
+    hass.states.async_set("switch.desk", "unavailable")
+    er.async_get(hass).async_update_entity("switch.desk", labels=set())
+    await sync.run()
+    assert sync.post.call_count == 1
+    hass.states.async_set("switch.desk", "on")
+    await sync.run()
+    assert sync.post.call_count == 2

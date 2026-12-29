@@ -4,6 +4,19 @@ Back up your YAML and record the exposed entity IDs, Alexa groups and routines. 
 
 **Keep automatic Alexa updates off throughout migration.** Review the device list before asking Alexa to discover devices.
 
+## Import Alexa names and categories
+
+This import works in every filter mode, including **Label only**. The separate label assignment wizard reads `filter.include_entities`. You do not need to restore that list to copy names.
+
+1. Keep the existing `alexa.smart_home.entity_config` section in place. If you have just edited YAML, validate the configuration and restart Home Assistant to load it.
+2. Open **Settings → Devices & services → Alexa Label Filter → Configure**. Under **Manage Alexa devices**, choose **Import names and categories from YAML** and press **OK**.
+3. Check each entity ID, name and display category. A dash means that field will not be copied. The preview skips missing registry entries and protects existing UI values field by field. It includes registered entities even if they are currently blocked.
+4. Select **Copy these values** and confirm. If the proposed changes have changed, open the preview again. No labels or YAML files are edited.
+5. Check **Review exposure and blocked entities** and use **Edit Alexa name and category** to verify individual values. You can leave the YAML in place as a fallback. UI overrides take precedence while the integration is active.
+6. If you want to remove duplicate YAML, remove only verified `name` and `display_categories` fields and any resulting empty entries. Keep descriptions, other settings and skipped entries. Validate and restart before checking discovery again.
+
+Overrides are stored with the integration entry. Removing the integration removes them. Resetting an override uses the currently loaded YAML or the Core default. Renaming a Home Assistant entity ID retains its overrides through the registry but can break Alexa routines. Check old devices in Alexa manually.
+
 ## Recommended path for a deny-all fallback
 
 1. Manually assign the Alexa label to each entity you want to keep.

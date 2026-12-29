@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### 0.3.0 scope
+
+- Batch and pace native gateway requests, honor numeric retry delays and reconcile returning devices after startup.
+- Preview and confirm protected removals and flag entity ID changes in Repairs.
+
+### 0.2.0 scope
+
+- Edit Alexa names and display categories in English and German. Preview and import YAML values without changing access.
+- Review exposure sources, effective names, categories and blocking reasons.
+- Add diagnostic counts, sync status, last success, pending changes, event availability and buttons for checking exposure and sending updates.
+
 ## 0.1.1
 
 - Show saved label names when reopening settings, including renamed labels.

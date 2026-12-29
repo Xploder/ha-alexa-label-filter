@@ -109,3 +109,186 @@ async def test_http(hass):
         assert calls == ["switch.desk", "switch.other"]
         assert await manager.async_unload(entry.entry_id)
         assert not (await post())["endpoints"]
+
+
+async def setup_editor(hass):
+    hass.config.components.add("alexa")
+    manager = hass.config_entries
+    er.async_get(hass).async_update_entity("switch.desk", labels={"alexa"})
+    flow = await manager.flow.async_init(
+        "alexa_label_filter", context={"source": "user"}
+    )
+    entry = (
+        await manager.flow.async_configure(
+            flow["flow_id"], {"label": "alexa", "auto": True}
+        )
+    )["result"]
+    await hass.async_block_till_done()
+    return entry
+
+
+async def manage(hass, entry, task):
+    opts = hass.config_entries.options
+    flow = await opts.async_init(entry.entry_id)
+    return await opts.async_configure(
+        flow["flow_id"], {**entry.options, "manage": task}
+    )
+
+
+async def test_edit_metadata(hass):
+    config = locate(hass)
+    yaml = config._config["entity_config"] = {
+        "switch.desk": {
+            "name": "Desk",
+            "description": "Office",
+            "display_categories": "SWITCH",
+        }
+    }
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    choose = await manage(hass, entry, "edit")
+    flow = choose["flow_id"]
+    result = await configure(flow, {"entity": "switch.desk"})
+    assert result["step_id"] == "edit"
+    assert (await configure(flow, {"name": "a" * 129}))["errors"]
+    result = await configure(flow, {"name": "Mond", "display_categories": "LIGHT"})
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    endpoint = (await request(hass))["endpoints"][0]
+    assert endpoint["friendlyName"] == "Mond"
+    assert endpoint["displayCategories"] == ["LIGHT"]
+    assert "Office" in endpoint["description"]
+    assert yaml["switch.desk"]["name"] == "Desk"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    overview = await manage(hass, entry, "overview")
+    assert "Mond" in overview["description_placeholders"]["label"]
+    await configure(overview["flow_id"], {})
+    flow = (await manage(hass, entry, "edit"))["flow_id"]
+    await configure(flow, {"entity": "switch.desk"})
+    await configure(flow, {"reset": True})
+    assert config.entity_config == yaml
+    await hass.config_entries.async_unload(entry.entry_id)
+    assert config.entity_config is yaml
+
+
+async def test_import_metadata(hass):
+    config = locate(hass)
+    yaml = config._config["entity_config"] = {
+        "switch.desk": {"name": "Desk", "display_categories": "EXTERIOR_BLIND"},
+        "light.missing": {"name": "Absent"},
+    }
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    preview = await manage(hass, entry, "import_yaml")
+    assert "EXTERIOR_BLIND" in preview["description_placeholders"]["items"]
+    assert "Absent" not in preview["description_placeholders"]["items"]
+    assert "light.missing" in preview["description_placeholders"]["skipped"]
+    yaml["switch.desk"]["name"] = "Sonne"
+    assert (await configure(preview["flow_id"], {"confirm": True}))["type"] == "abort"
+    preview = await manage(hass, entry, "import_yaml")
+    await configure(preview["flow_id"], {"confirm": True})
+    assert (await manage(hass, entry, "import_yaml"))["reason"] == "no_import"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    config._config["entity_config"] = {}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    endpoint = (await request(hass))["endpoints"][0]
+    assert endpoint["friendlyName"] == "Sonne"
+    assert endpoint["displayCategories"] == ["EXTERIOR_BLIND"]
+    registry = er.async_get(hass)
+    registry.async_update_entity("switch.desk", new_entity_id="switch.office")
+    await hass.async_block_till_done()
+    assert config.entity_config["switch.office"]["name"] == "Sonne"
+    registry.async_update_entity("switch.office", labels=set())
+    assert not config.should_expose("switch.office")
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_actions(hass, monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    from homeassistant.components.alexa import state_report
+    from homeassistant.core import CoreState
+
+    entry = await setup_editor(hass)
+    runtime = entry.runtime_data
+    sync = runtime.sync
+    config = runtime.hook.config
+    config._config["endpoint"] = "https://example.invalid"
+    config._auth = Mock(async_get_access_token=AsyncMock(return_value="local"))
+    config._store.set_authorized(True)
+    client = Mock(post=AsyncMock(return_value=Mock(status=202)))
+    monkeypatch.setattr(state_report, "async_get_clientsession", lambda _: client)
+    reg = er.async_get(hass)
+    reg.async_get_or_create("switch", "demo", "two", suggested_object_id="two")
+    hass.states.async_set("switch.two", "on")
+    reg.async_update_entity("switch.two", labels={"alexa"})
+    await hass.async_block_till_done()
+
+    async def press(key):
+        await hass.services.async_call(
+            "button",
+            "press",
+            {"entity_id": "button.alexa_label_filter_" + key},
+            blocking=True,
+        )
+
+    await press("refresh")
+    assert runtime.count == 2
+    await press("sync")
+    await hass.async_block_till_done()
+    assert sync.status == "ok"
+    assert (
+        len(client.post.call_args.kwargs["json"]["event"]["payload"]["endpoints"]) == 2
+    )
+    await press("resend")
+    await hass.async_block_till_done()
+    assert client.post.call_count == 2
+    assert (await manage(hass, entry, "deletions"))["reason"] == "empty"
+    for eid in ("switch.desk", "switch.two"):
+        reg.async_update_entity(eid, labels=set())
+    await sync.run()
+    assert sync.pending_count == 2
+    flow = await manage(hass, entry, "deletions")
+    assert "switch.two" in flow["description_placeholders"]["items"]
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"confirm": True}
+    )
+    await hass.async_block_till_done()
+    assert sync.status == "ok"
+    assert (
+        client.post.call_args.kwargs["json"]["event"]["header"]["name"]
+        == "DeleteReport"
+    )
+    assert not sync.pending_count
+    hass.state = CoreState.running
+    hass.states.async_set("switch.desk", "unavailable")
+    await hass.async_block_till_done()
+    assert sync.timer
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_import_only_unset_fields(hass):
+    config = locate(hass)
+    config._config["entity_config"] = {
+        "switch.desk": {
+            "name": "Old",
+            "display_categories": "SWITCH",
+            "description": "Office",
+        }
+    }
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    flow = (await manage(hass, entry, "edit"))["flow_id"]
+    await configure(flow, {"entity": "switch.desk"})
+    await configure(flow, {"name": "New"})
+    preview = await manage(hass, entry, "import_yaml")
+    items = preview["description_placeholders"]["items"]
+    assert "Old" not in items and "SWITCH" in items
+    await configure(preview["flow_id"], {"confirm": True})
+    uid = er.async_get(hass).async_get("switch.desk").id
+    assert entry.data["overrides"][uid] == {
+        "name": "New",
+        "display_categories": "SWITCH",
+    }
+    assert config.entity_config["switch.desk"]["description"] == "Office"
+    await hass.config_entries.async_unload(entry.entry_id)

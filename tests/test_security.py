@@ -89,6 +89,7 @@ async def test_device(hass, monkeypatch):
     real = er.async_get(hass).async_get(E)
     entity = Mock(
         device_id="d",
+        domain=real.domain,
         labels=real.labels,
         disabled_by=None,
         hidden_by=None,

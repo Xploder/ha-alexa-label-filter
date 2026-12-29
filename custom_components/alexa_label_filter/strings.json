@@ -45,10 +45,12 @@
           "delay": "Delay",
           "protect": "Block multiple deletions",
           "diagnostics": "Diagnostic entities",
-          "migrate": "Assign the exposure label to YAML entities (preview)"
+          "migrate": "Assign the exposure label to YAML entities (preview)",
+          "manage": "Manage Alexa devices"
         },
         "data_description": {
-          "migrate": "Review which entities in include_entities would receive the exposure label. Labels are added only after you confirm. Leave other settings unchanged and automatic updates off."
+          "migrate": "Review which entities in include_entities would receive the exposure label. Labels are added only after you confirm. Leave other settings unchanged and automatic updates off.",
+          "manage": "You can also import names and categories from YAML here. Select a task and press OK. Save changes to the settings below separately."
         }
       },
       "confirm": {
@@ -57,6 +59,39 @@
         "data": {
           "confirm": "Apply labels now"
         }
+      },
+      "choose": {
+        "title": "Choose an exposed or previously edited entity",
+        "data": {
+          "entity": "Entity"
+        }
+      },
+      "edit": {
+        "title": "Alexa name and category",
+        "description": "**{entity}**\n\nCurrent discovery values · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nClear a field to use YAML or the Home Assistant default. Category changes the display only. Access and capabilities stay unchanged.",
+        "data": {
+          "name": "Alexa name",
+          "display_categories": "Alexa display category",
+          "reset": "Reset both fields to YAML or defaults"
+        }
+      },
+      "import_yaml": {
+        "title": "Review YAML import",
+        "description": "Copy the following fields from entity_config. Existing UI values, YAML files and access stay unchanged.\n\n{items}\n\nSkipped because no registry entry exists · {skipped}",
+        "data": {
+          "confirm": "Copy these values"
+        }
+      },
+      "deletions": {
+        "title": "Review Alexa deletions",
+        "description": "Removing these endpoints can break Alexa routines. Check the list carefully.\n\n{items}",
+        "data": {
+          "confirm": "Approve these deletions once"
+        }
+      },
+      "overview": {
+        "title": "Alexa exposure",
+        "description": "**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}"
       }
     },
     "error": {
@@ -67,10 +102,13 @@
       "need_list": "YAML modes require a nonempty include_entities list. For the deny-all filter select Label only.",
       "unsupported_rules": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant.",
       "overlap": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant.",
-      "invalid_mode": "Select a valid exposure mode."
+      "invalid_mode": "Select a valid exposure mode.",
+      "bad_name": "Use 1–128 printable characters supported by Alexa."
     },
     "abort": {
-      "changed": "Cancelled. Review settings and preview again."
+      "changed": "Cancelled. Review settings and preview again.",
+      "empty": "No matching entries for this task.",
+      "no_import": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}"
     }
   },
   "selector": {
@@ -80,17 +118,64 @@
         "or": "YAML or label",
         "and": "YAML and label"
       }
+    },
+    "manage": {
+      "options": {
+        "edit": "Edit Alexa name and category",
+        "import_yaml": "Import names and categories from YAML",
+        "overview": "Review exposure and blocked entities",
+        "deletions": "Review blocked deletions"
+      }
     }
   },
   "entity": {
     "binary_sensor": {
       "healthy": {
         "name": "Alexa Label Filter healthy"
+      },
+      "events_available": {
+        "name": "Alexa Label Filter – Event gateway configured"
       }
     },
     "sensor": {
       "exposed_entities": {
         "name": "Alexa Label Filter exposed entities"
+      },
+      "excluded_entities": {
+        "name": "Alexa Label Filter – Excluded entities"
+      },
+      "unsupported_entities": {
+        "name": "Alexa Label Filter – Unsupported entities"
+      },
+      "pending_changes": {
+        "name": "Alexa Label Filter – Pending changes"
+      },
+      "last_sync": {
+        "name": "Alexa Label Filter – Last successful sync"
+      },
+      "sync_status": {
+        "name": "Alexa Label Filter – Sync status",
+        "state": {
+          "off": "Off",
+          "idle": "Idle",
+          "running": "Running",
+          "unavailable": "Gateway unavailable",
+          "protected": "Protected",
+          "failed": "Failed",
+          "stale": "Changed during sync",
+          "ok": "Up to date"
+        }
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Alexa Label Filter – Check exposure"
+      },
+      "sync": {
+        "name": "Alexa Label Filter – Sync changes"
+      },
+      "resend": {
+        "name": "Alexa Label Filter – Resend all exposed devices"
       }
     }
   },
@@ -138,6 +223,10 @@
     "deny_failed": {
       "title": "Alexa Label Filter – Action required",
       "description": "The native Alexa filter failed the deny-all check. Verify the active Core configuration."
+    },
+    "renamed": {
+      "title": "Alexa entity ID changed",
+      "description": "The entity ID changed from {old} to {new}. The entity may appear as a new Alexa device. Review your routines and any old endpoints in the Alexa app. Check YAML references."
     }
   },
   "services": {

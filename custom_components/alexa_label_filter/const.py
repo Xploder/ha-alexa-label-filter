@@ -1,2 +1,2 @@
 DOMAIN = "alexa_label_filter"
-PLATFORMS = ["sensor", "binary_sensor"]
+PLATFORMS = ["sensor", "binary_sensor", "button"]

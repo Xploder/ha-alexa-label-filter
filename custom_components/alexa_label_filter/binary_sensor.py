@@ -4,7 +4,7 @@ from .entity import Diagnostic
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([Health(entry, "healthy")])
+    async_add_entities([Health(entry, "healthy"), Health(entry, "events_available")])
 
 
 class Health(Diagnostic, BinarySensorEntity):
@@ -12,4 +12,6 @@ class Health(Diagnostic, BinarySensorEntity):
 
     @property
     def is_on(self):
-        return self.runtime.healthy
+        return (
+            self.runtime.healthy if self.key == "healthy" else self.runtime.hook.events
+        )

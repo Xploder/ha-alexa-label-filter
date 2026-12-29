@@ -3,13 +3,16 @@
 import asyncio
 import hashlib
 import json
+from itertools import batched
 
+from aiohttp import ClientError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .exposure import labels_ready
+from .exposure import labels_ready, permitted
 
 
 class Sync:
@@ -30,12 +33,22 @@ class Sync:
         # A stored record alone can never authorize a deletion after restart.
         self.seen = set()
         self.known = None
+        self.force = False
+        self.pending_count = 0
+        self.last_sync = None
+        self.blocked = ()
+        self.approved = ()
+        self.next_request = 0.0
 
-    def schedule(self, delay=None):
+    def schedule(self, delay=None, *, force=False):
+        self.force |= force
         if self.stopped:
             return
         if self.timer:
             self.timer.cancel()
+        if delay == 0:
+            self.launch()
+            return
         self.timer = self.hass.loop.call_later(
             self.hook.options["delay"] if delay is None else delay, self.launch
         )
@@ -83,20 +96,51 @@ class Sync:
             and not state.attributes.get("restored")
         )
 
-    async def deliver(self, eid, digest):
+    def revoked(self, eid):
+        # A temporarily unsupported adapter alone is not a request to delete.
+        return self.safe(eid) and not permitted(
+            self.hass, self.hook.options, self.hook.native, self.hass.states.get(eid)
+        )
+
+    def removals(self):
+        return tuple(sorted(eid for eid in self.seen if self.revoked(eid)))
+
+    def approve(self, snapshot):
+        if (
+            not snapshot
+            or self.stopped
+            or self.status != "protected"
+            or self.blocked != snapshot
+            or self.removals() != snapshot
+        ):
+            return False
+        self.approved = snapshot
+        self.schedule(0)
+        return True
+
+    async def deliver(self, batch, delete=False, expected=()):
         def still_current():
-            return self.safe(eid) and self.signature(eid) == digest
+            return all(
+                self.safe(eid) and self.signature(eid) == digest
+                for eid, digest in batch.items()
+            ) and (not delete or self.removals() == expected)
 
         for attempt in range(3):
-            if attempt:
-                await asyncio.sleep(2 ** (attempt - 1))
+            wait = max(
+                self.next_request - self.hass.loop.time(),
+                2 ** (attempt - 1) if attempt else 0,
+            )
+            if wait > 0:
+                await asyncio.sleep(wait)
             if not still_current():
                 return False
             try:
                 async with asyncio.timeout(15):
-                    status = await self.hook.send(eid, digest is None, still_current)
-            except TimeoutError, OSError:
+                    status = await self.hook.send(list(batch), delete, still_current)
+            except TimeoutError, OSError, ClientError:
                 status = 503
+            cooldown = max(1, self.hook.retry_after) if status == 429 else 0.25
+            self.next_request = self.hass.loop.time() + cooldown
             if 200 <= status < 300:
                 return True
             if status not in (401, 429) and status < 500:
@@ -107,6 +151,11 @@ class Sync:
     async def run(self):
         self.status = "running"
         self.error = None
+        force, self.force = self.force, False
+        approved, self.approved = self.approved, ()
+        self.blocked = ()
+        self.pending_count = 0
+        self.runtime.notify()
         try:
             if not self.hook.events:
                 self.status = "unavailable"
@@ -120,34 +169,60 @@ class Sync:
             for eid in list(er.async_get(self.hass).entities):
                 if self.safe(eid) and (digest := self.signature(eid)):
                     current[eid] = digest
-            removed = {eid for eid in self.seen - current.keys() if self.safe(eid)}
-            blocked = self.hook.options["protect"] and len(removed) > 1
+            removed = tuple(
+                sorted(eid for eid in self.seen - current.keys() if self.revoked(eid))
+            )
+            if approved and removed != approved:
+                self.status = "stale"
+                self.pending_count = len(removed)
+                return
+            if (
+                self.hook.options["protect"]
+                and len(removed) > 1
+                and removed != approved
+            ):
+                self.blocked = removed
             changes = {
                 eid: value
                 for eid, value in current.items()
-                if self.known.get(eid) != value
+                if force or self.known.get(eid) != value
             }
-            if not blocked:
-                changes.update(dict.fromkeys(sorted(removed)))
             self.seen.update(current.keys() & self.known.keys())
-            for eid, value in changes.items():
-                if not await self.deliver(eid, value):
-                    self.status = "failed" if self.error else "stale"
-                    return
-                updated = self.known.copy()
-                if value is None:
-                    updated.pop(eid, None)
-                    self.seen.discard(eid)
-                else:
-                    updated[eid] = value
-                    self.seen.add(eid)
-                await self.store.async_save(updated)
-                self.known = updated
-            self.status = "protected" if blocked else "ok"
+            self.pending_count = len(changes) + len(removed)
+            self.runtime.notify()
+            for delete, ids in (
+                (False, tuple(changes)),
+                (True, () if self.blocked or force else removed),
+            ):
+                for group in batched(ids, 10, strict=False):
+                    batch = {eid: current.get(eid) for eid in group}
+                    if not await self.deliver(batch, delete, removed):
+                        self.status = "failed" if self.error else "stale"
+                        return
+                    updated = self.known.copy()
+                    for eid in batch:
+                        if delete:
+                            updated.pop(eid, None)
+                            self.seen.discard(eid)
+                        else:
+                            updated[eid] = current[eid]
+                            self.seen.add(eid)
+                    if delete:
+                        removed = removed[len(group) :]
+                    await self.store.async_save(updated)
+                    self.known = updated
+                    self.pending_count -= len(group)
+                    self.runtime.notify()
+            self.status = (
+                "protected" if self.blocked else "stale" if self.pending_count else "ok"
+            )
+            if self.status == "ok":
+                self.last_sync = dt_util.utcnow()
         except Exception:
             self.error = "sync"
             self.status = "failed"
         finally:
+            self.runtime.notify()
             if self.pending:
                 self.pending = False
                 self.schedule()

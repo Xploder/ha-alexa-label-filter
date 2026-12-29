@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels without restarting Home Assistant. Amazon’s device list may take longer to update.
 
-**Experimental 0.1.1 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.3.0.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -44,10 +44,22 @@ alexa:
 
 YAML modes also accept disjoint exclude_entities. Device inheritance and automatic reports are off by default. An exclusion label on the entity or its device always wins while active. Device inheritance can expose new entities automatically. Read [Security](docs/SECURITY.md) before enabling it.
 
+## Alexa names and display categories
+
+Open **Settings → Devices & services → Alexa Label Filter → Configure**. Select a task under **Manage Alexa devices** and press **OK**. Save filter setting changes separately.
+
+- **Edit Alexa name and category** lets you select an entity, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Clear either field to inherit its YAML value or Core default. Reset clears both overrides.
+- **Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Confirm once to store them in the integration. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
+- **Review exposure and blocked entities** groups candidates by label, YAML and blocking reason. It shows the names and categories Home Assistant would send. The Alexa app may retain local customizations.
+
+Editing an Alexa name leaves the Home Assistant entity ID and access rules intact. With automatic updates off, ask Alexa to discover devices after editing.
+
 ## Operations
 
 - Admin actions `refresh`, `list_exposed` and `sync` use the `alexa_label_filter` domain. Sync queues work only when enabled.
-- Diagnostic entities show policy health and count. Download integration diagnostics for compatibility, event availability and sync outcome. No entity list in Recorder attributes.
+- Diagnostic entities show policy health, event gateway configuration and counts of exposed, excluded and unsupported candidates. Pending changes reflect the last computed sync plan. Last successful sync records completed reconciliations during this load, including runs with no changes.
+- **Check exposure** updates local counts. With diagnostics and automatic updates enabled, **Sync changes** sends pending changes and **Resend all exposed devices** refreshes eligible devices without sending deletions.
+- With protection enabled, use **Review blocked deletions** to approve the displayed removals once. Review Alexa routines before approving. See [event delivery](docs/SECURITY.md#event-delivery) for limits.
 - [Installation](docs/INSTALLATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility and measurements](docs/COMPATIBILITY.md)
 
 ## Development

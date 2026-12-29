@@ -5,7 +5,12 @@ from annotationlib import Format
 
 from homeassistant.components.alexa import smart_home as sh
 from homeassistant.components.alexa import state_report as reports
-from homeassistant.components.alexa.entities import ENTITY_ADAPTERS
+from homeassistant.components.alexa.entities import (
+    ENTITY_ADAPTERS,
+    TRANSLATION_TABLE,
+    DisplayCategory,
+)
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entityfilter import EntityFilter
 
 from .exposure import permitted
@@ -76,16 +81,80 @@ class Hook:
         self.native = checked_filter(config, options["mode"])
         if options["mode"] == "label" and original("switch.alexa_label_filter_probe"):
             raise UnsafeFilter("deny_failed")
+        self.original_config = config._config
+        self.yaml = config.entity_config
+        self.overlay = dict(self.original_config)
         self.callback = self.allowed
+        config._config = self.overlay
         config.should_expose = self.callback
 
     @property
     def active(self):
-        return self.config.should_expose is self.callback
+        return (
+            self.config.should_expose is self.callback
+            and self.config._config is self.overlay
+        )
 
     def close(self):
-        if self.active:
+        if self.config.should_expose is self.callback:
             del self.config.should_expose
+        if self.config._config is self.overlay:
+            self.config._config = self.original_config
+
+    @staticmethod
+    def categories():
+        return sorted(
+            {
+                value
+                for key, value in vars(DisplayCategory).items()
+                if key.isupper() and isinstance(value, str)
+            }
+        )
+
+    @staticmethod
+    def valid_name(name):
+        return (
+            0 < len(name) <= 128
+            and name.isprintable()
+            and name.translate(TRANSLATION_TABLE) == name
+        )
+
+    def apply_metadata(self, overrides):
+        registry = er.async_get(self.hass)
+        merged = dict(self.yaml)
+        for uid, fields in overrides.items():
+            if (entry := registry.async_get(uid)) and entry.id == uid:
+                eid = entry.entity_id
+                merged[eid] = {**merged.get(eid, {}), **fields}
+        self.overlay["entity_config"] = merged
+
+    def importable(self, overrides):
+        result = {}
+        missing = []
+        registry = er.async_get(self.hass)
+        for eid, fields in self.yaml.items():
+            if not fields.get("name") and not fields.get("display_categories"):
+                continue
+            if not (entry := registry.async_get(eid)):
+                missing.append(eid)
+                continue
+            additions = {
+                k: fields[k]
+                for k in ("name", "display_categories")
+                if fields.get(k) and k not in overrides.get(entry.id, {})
+            }
+            if additions:
+                result[eid] = (entry.id, additions)
+        return result, sorted(missing)
+
+    def describe(self, eid):
+        entity = self.adapter(eid)
+        if entity is None:
+            return None
+        return {
+            "name": entity.friendly_name(),
+            "categories": entity.display_categories() or [],
+        }
 
     def adapter(self, eid):
         state = self.hass.states.get(eid)
@@ -137,7 +206,7 @@ class Hook:
         except Exception:
             return False
 
-    async def send(self, eid, delete, still_current):
+    async def send(self, ids, delete, still_current):
         if not self.events or not await self.config.async_get_access_token():
             return 403
         if not self.active or not still_current():
@@ -147,7 +216,11 @@ class Hook:
             if delete
             else reports.async_send_add_or_update_message
         )
-        response = await sender(self.hass, self.config, [eid])
+        response = await sender(self.hass, self.config, ids)
+        retry = response.headers.get("Retry-After")
+        self.retry_after = (
+            int(retry) if isinstance(retry, str) and retry.isdecimal() else 0
+        )
         response.release()
         if response.status == 401:
             self.config.async_invalidate_access_token()
