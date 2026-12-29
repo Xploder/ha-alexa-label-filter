@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Alexa Label Filter — a house-shaped tag with a voice waveform</title>
+  <defs>
+    <linearGradient id="body" x1="40" y1="73" x2="192" y2="244" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#214873"/>
+      <stop offset="1" stop-color="#131837"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="105" y1="10" x2="236" y2="191" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#42eed3"/>
+      <stop offset="0.5" stop-color="#0bc5c8"/>
+      <stop offset="1" stop-color="#2276d5"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M24 111Q24 96 36 86L112 16Q128 2 144 16L220 86Q232 96 232 111V209Q232 242 199 242H57Q24 242 24 209Z"/>
+  <path fill="url(#body)" d="M24 111Q24 96 36 86L91 35Q107 21 123 35L199 105Q211 115 211 130V209Q211 242 178 242H57Q24 242 24 209Z"/>
+  <circle cx="108" cy="69" r="15" fill="#ffbc54"/>
+  <g fill="none" stroke-linecap="round" stroke-width="17">
+    <path stroke="#6af4da" d="M57 154v13M87 132v57"/>
+    <path stroke="#fff" d="M117 112v97M147 139v43M177 151v19"/>
+  </g>
+</svg>

@@ -1,6 +1,22 @@
-# Alexa Label Filter
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="custom_components/alexa_label_filter/brand/dark_icon.png">
+    <img src="custom_components/alexa_label_filter/brand/icon.png" width="128" height="128" alt="House-shaped label with a voice waveform">
+  </picture>
+</p>
 
-Control which registered Home Assistant entities your **manual Alexa Smart Home skill** can discover and operate. Add or remove one label in Home Assistant. The next eligible directive sees the change immediately. Amazon's device list may lag.
+<h1 align="center">Alexa Label Filter</h1>
+
+<p align="center">Choose which Home Assistant entities Alexa can discover and control with a single label.</p>
+
+<p align="center">
+  <a href="docs/INSTALLATION.md">Installation</a> ·
+  <a href="docs/MIGRATION.md">Migration</a> ·
+  <a href="docs/SECURITY.md">Security</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a>
+</p>
+
+Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels without restarting Home Assistant. Amazon’s device list may take longer to update.
 
 **Experimental 0.1.0 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
@@ -49,3 +65,7 @@ mypy custom_components
 ```
 
 Tests use temporary Home Assistant instances, loopback HTTP, simulated authorization and mocked gateway transport. No live skill is needed.
+
+## Artwork
+
+The original [light](docs/assets/alexa-label-filter.svg) and [dark](docs/assets/alexa-label-filter-dark.svg) icons are included under the [MIT license](LICENSE). This independent community project is unaffiliated with Amazon and the Open Home Foundation.
