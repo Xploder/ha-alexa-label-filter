@@ -6,6 +6,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import selector as s
+from homeassistant.helpers.importlib import async_import_module
 
 from .const import DOMAIN
 from .exposure import labels_ready
@@ -43,19 +44,36 @@ def form(flow, step, values, error=None):
     )
 
 
-def valid(hass, data):
-    return labels_ready(hass, data) and data["label"] != data.get("exclude")
+async def validation_error(hass, data):
+    if not labels_ready(hass, data) or data["label"] == data.get("exclude"):
+        return "invalid"
+    try:
+        compat = await async_import_module(hass, f"{__package__}.compatibility")
+        config = compat.locate(hass)
+    except ImportError, AttributeError, KeyError, TypeError, ValueError:
+        # Setup handles late startup and reports incompatible Core versions.
+        return None
+    try:
+        compat.checked_filter(config, data["mode"])
+    except compat.UnsafeFilter as exc:
+        return str(exc)
+    return None
 
 
 class Flow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
-        if user_input is not None and valid(self.hass, user_input):
+        error = (
+            await validation_error(self.hass, user_input)
+            if user_input is not None
+            else None
+        )
+        if user_input is not None and not error:
             return self.async_create_entry(
                 title="Alexa Label Filter", data={}, options=user_input
             )
-        return form(self, "user", user_input or {}, "invalid" if user_input else None)
+        return form(self, "user", user_input or {}, error)
 
     @staticmethod
     @callback
@@ -65,7 +83,12 @@ class Flow(ConfigFlow, domain=DOMAIN):
 
 class Options(OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
-        if user_input is not None and valid(self.hass, user_input):
+        error = (
+            await validation_error(self.hass, user_input)
+            if user_input is not None
+            else None
+        )
+        if user_input is not None and not error:
             if user_input.pop("migrate", False):
                 if (
                     user_input != dict(self.config_entry.options)
@@ -81,7 +104,7 @@ class Options(OptionsFlowWithReload):
             self,
             "init",
             user_input or self.config_entry.options,
-            "invalid" if user_input else None,
+            error,
         )
 
     def snapshot(self):

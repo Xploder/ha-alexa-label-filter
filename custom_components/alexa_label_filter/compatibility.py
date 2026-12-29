@@ -15,6 +15,29 @@ class UnsafeFilter(ValueError):
     """Native fallback cannot be accepted."""
 
 
+def checked_filter(config, mode):
+    """Check the active Core filter without installing or modifying a hook."""
+    native = config._config["filter"]
+    if type(native) is not EntityFilter or native.empty_filter:
+        raise UnsafeFilter("empty_filter")
+    rules = {k: v for k, v in native.config.items() if v}
+    if mode == "label":
+        if rules != {"exclude_entity_globs": ["*.*"]}:
+            raise UnsafeFilter("need_deny")
+        return native
+    if mode not in ("and", "or"):
+        raise UnsafeFilter("invalid_mode")
+    if "include_domains" in rules:
+        raise UnsafeFilter("domain_grants")
+    if rules.keys() - {"include_entities", "exclude_entities"}:
+        raise UnsafeFilter("unsupported_rules")
+    if not rules.get("include_entities"):
+        raise UnsafeFilter("need_list")
+    if set(rules["include_entities"]).intersection(rules.get("exclude_entities", [])):
+        raise UnsafeFilter("overlap")
+    return native
+
+
 def locate(hass):
     (route,) = (
         r
@@ -50,30 +73,9 @@ class Hook:
         ):
             raise ValueError
         inspect.signature(original).bind("light.test")
-        native = self.native = config._config["filter"]
-        if type(native) is not EntityFilter or native.empty_filter:
-            raise UnsafeFilter
-        rules = {k: v for k, v in native.config.items() if v}
-        if options["mode"] == "label":
-            if rules != {"exclude_entity_globs": ["*.*"]} or original(
-                "switch.alexa_label_filter_probe"
-            ):
-                raise UnsafeFilter
-        elif (
-            options["mode"] not in ("and", "or")
-            or not rules.get("include_entities")
-            or rules.keys()
-            - {
-                "include_entities",
-                "exclude_entities",
-            }
-        ):
-            raise UnsafeFilter
-        elif set(rules["include_entities"]).intersection(
-            rules.get("exclude_entities", [])
-        ):
-            # Core prioritizes explicit includes on fallback.
-            raise UnsafeFilter
+        self.native = checked_filter(config, options["mode"])
+        if options["mode"] == "label" and original("switch.alexa_label_filter_probe"):
+            raise UnsafeFilter("deny_failed")
         self.callback = self.allowed
         config.should_expose = self.callback
 

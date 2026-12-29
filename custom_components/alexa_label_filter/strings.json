@@ -18,7 +18,14 @@
       }
     },
     "error": {
-      "invalid": "Choose existing, distinct labels."
+      "invalid": "Choose existing, distinct labels.",
+      "domain_grants": "The active Alexa filter contains include_domains. Move the individual entities you want to keep to include_entities, remove include_domains and restart Home Assistant. See the migration guide.",
+      "empty_filter": "The native Alexa filter is missing or empty. This can expose almost all entities. Configure the filter for your mode and restart Home Assistant.",
+      "need_deny": "Label only requires exclude_entity_globs with just \"*.*\" and no other filter rules. For an explicit list choose a YAML mode.",
+      "need_list": "YAML modes require a nonempty include_entities list. For the deny-all filter select Label only.",
+      "unsupported_rules": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant.",
+      "overlap": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant.",
+      "invalid_mode": "Select a valid exposure mode."
     },
     "abort": {
       "already_configured": "Already configured."
@@ -50,7 +57,14 @@
       }
     },
     "error": {
-      "invalid": "Choose existing, distinct labels."
+      "invalid": "Choose existing, distinct labels.",
+      "domain_grants": "The active Alexa filter contains include_domains. Move the individual entities you want to keep to include_entities, remove include_domains and restart Home Assistant. See the migration guide.",
+      "empty_filter": "The native Alexa filter is missing or empty. This can expose almost all entities. Configure the filter for your mode and restart Home Assistant.",
+      "need_deny": "Label only requires exclude_entity_globs with just \"*.*\" and no other filter rules. For an explicit list choose a YAML mode.",
+      "need_list": "YAML modes require a nonempty include_entities list. For the deny-all filter select Label only.",
+      "unsupported_rules": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant.",
+      "overlap": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant.",
+      "invalid_mode": "Select a valid exposure mode."
     },
     "abort": {
       "changed": "Cancelled. Review settings and preview again."
@@ -82,10 +96,6 @@
       "title": "Alexa Label Filter – Action required",
       "description": "Check Core compatibility and manual Alexa Smart Home setup. Retry loading the entry."
     },
-    "fallback": {
-      "title": "Alexa Label Filter – Action required",
-      "description": "Native grants remain active! Check filter and mode in the installation guide, restart Core."
-    },
     "policy": {
       "title": "Alexa Label Filter – Action required",
       "description": "Check labels, registries and active hook. Reload the integration."
@@ -93,6 +103,38 @@
     "events": {
       "title": "Alexa Label Filter – Action required",
       "description": "Check Event Gateway and native authorization. Use manual discovery."
+    },
+    "domain_grants": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "The active Alexa filter contains include_domains. Move the individual entities you want to keep to include_entities, remove include_domains and restart Home Assistant. See the migration guide."
+    },
+    "empty_filter": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "The native Alexa filter is missing or empty. This can expose almost all entities. Configure the filter for your mode and restart Home Assistant."
+    },
+    "need_deny": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Label only requires exclude_entity_globs with just \"*.*\" and no other filter rules. For an explicit list choose a YAML mode."
+    },
+    "need_list": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "YAML modes require a nonempty include_entities list. For the deny-all filter select Label only."
+    },
+    "unsupported_rules": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant."
+    },
+    "overlap": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant."
+    },
+    "invalid_mode": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Select a valid exposure mode."
+    },
+    "deny_failed": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "The native Alexa filter failed the deny-all check. Verify the active Core configuration."
     }
   },
   "services": {
@@ -107,6 +149,32 @@
     "list_exposed": {
       "name": "List exposed entity IDs",
       "description": "List exposed entity IDs."
+    }
+  },
+  "exceptions": {
+    "domain_grants": {
+      "message": "The active Alexa filter contains include_domains. Move the individual entities you want to keep to include_entities, remove include_domains and restart Home Assistant. See the migration guide."
+    },
+    "empty_filter": {
+      "message": "The native Alexa filter is missing or empty. This can expose almost all entities. Configure the filter for your mode and restart Home Assistant."
+    },
+    "need_deny": {
+      "message": "Label only requires exclude_entity_globs with just \"*.*\" and no other filter rules. For an explicit list choose a YAML mode."
+    },
+    "need_list": {
+      "message": "YAML modes require a nonempty include_entities list. For the deny-all filter select Label only."
+    },
+    "unsupported_rules": {
+      "message": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant."
+    },
+    "overlap": {
+      "message": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant."
+    },
+    "invalid_mode": {
+      "message": "Select a valid exposure mode."
+    },
+    "deny_failed": {
+      "message": "The native Alexa filter failed the deny-all check. Verify the active Core configuration."
     }
   }
 }

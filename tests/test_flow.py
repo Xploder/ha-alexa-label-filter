@@ -88,3 +88,88 @@ async def test_migration(hass):
             hass.states.async_set("switch.desk", "off")
     assert "alexa" in reg.async_get("switch.desk").labels
     await manager.async_unload(entry.entry_id)
+
+
+async def test_mixed_filter(hass):
+    """Match the native YAML parsing path without including personal data."""
+    from types import SimpleNamespace
+
+    import pytest
+    from homeassistant.components.alexa import CONFIG_SCHEMA
+    from homeassistant.exceptions import ConfigEntryError
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.util.yaml.loader import parse_yaml
+
+    from custom_components.alexa_label_filter import async_setup_entry
+    from custom_components.alexa_label_filter.compatibility import locate
+
+    hass.config.components.add("alexa")
+    native = locate(hass)
+    original = native.should_expose
+    parsed = CONFIG_SCHEMA(
+        parse_yaml("""
+alexa:
+  smart_home:
+    filter:
+      include_entities:
+        - switch.desk
+      include_domains:
+        - scene
+        - script
+""")
+    )
+    native._config["filter"] = parsed["alexa"]["smart_home"]["filter"]
+    assert native.should_expose("script.future")
+    data = {"label": "alexa", "mode": "or"}
+    with pytest.raises(ConfigEntryError) as error:
+        await async_setup_entry(hass, SimpleNamespace(options=data))
+    assert error.value.translation_key == "domain_grants"
+    assert (
+        ir.async_get(hass).async_get_issue(DOMAIN, "fallback").translation_key
+        == "domain_grants"
+    )
+    manager = hass.config_entries
+    flow = await manager.flow.async_init(DOMAIN, context={"source": "user"})
+    result = await manager.flow.async_configure(flow["flow_id"], data)
+    assert result["errors"] == {"base": "domain_grants"}
+    assert not manager.async_entries(DOMAIN)
+    assert original == native.should_expose
+    native._config["filter"] = CONFIG_SCHEMA(
+        parse_yaml("""
+alexa:
+  smart_home:
+    filter:
+      include_entities: [switch.desk, scene.example, script.example]
+""")
+    )["alexa"]["smart_home"]["filter"]
+    assert not original("script.future")
+    entry = (await manager.flow.async_configure(flow["flow_id"], data))["result"]
+    await hass.async_block_till_done()
+    assert entry.state == ConfigEntryState.LOADED
+    assert native.should_expose("switch.desk")
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, "fallback")
+    flow = await manager.options.async_init(entry.entry_id)
+    result = await manager.options.async_configure(
+        flow["flow_id"], {"label": "alexa", "mode": "label"}
+    )
+    assert result["errors"] == {"base": "need_deny"}
+    assert entry.options["mode"] == "or"
+    manager.options.async_abort(flow["flow_id"])
+    await manager.async_unload(entry.entry_id)
+
+
+async def test_migration_template(hass):
+    from pathlib import Path
+
+    from homeassistant.helpers.template import Template
+
+    path = Path(__file__).parents[1] / "docs" / "MIGRATION.md"
+    source = (
+        (await hass.async_add_executor_job(path.read_text))
+        .split("```jinja")[1]
+        .split("```")[0]
+    )
+    hass.states.async_set("scene.example", "unknown")
+    hass.states.async_set("script.example", "off")
+    result = Template(source, hass).async_render(parse_result=False)
+    assert result.split() == ["-", "scene.example", "-", "script.example"]

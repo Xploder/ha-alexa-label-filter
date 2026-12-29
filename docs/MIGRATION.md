@@ -15,6 +15,18 @@ Back up your YAML and record the exposed entity IDs, Alexa groups and routines. 
 
 Use this path if you want to keep an existing YAML allowlist active while assigning labels. **If the integration unloads, the native YAML list takes effect again**, even in **YAML and label** mode.
 
+### Convert domain rules to individual IDs first
+
+A filter that combines `include_entities` with `include_domains` can expose future entities automatically. Both YAML modes require explicit IDs. For example, if you currently include the entire `scene` and `script` domains, open **Developer tools → Template** and run this read-only template.
+
+```jinja
+{% for id in (states.scene | list + states.script | list) | map(attribute='entity_id') | sort %}
+- {{ id }}
+{% endfor %}
+```
+
+This lists currently loaded scenes and scripts. It cannot confirm which ones Alexa discovered. Review their actions and check for missing or unavailable entities. Append only the IDs you want to keep to your existing `include_entities` list, using the same indentation and avoiding duplicates. Remove the entire `include_domains` block. Keep `entity_config` unchanged. Validate the YAML and restart Home Assistant. Reloading the custom integration alone does not reload the native Alexa YAML.
+
 ### 1. Keep the existing allowlist
 
 Keep your explicit list under `alexa.smart_home`. Replace the example IDs with your existing IDs.

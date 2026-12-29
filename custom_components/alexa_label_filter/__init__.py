@@ -14,7 +14,7 @@ from .const import DOMAIN, PLATFORMS
 from .exposure import labels_ready
 
 
-def issue(hass, key, present):
+def issue(hass, key, present, translation_key=None):
     if present:
         ir.async_create_issue(
             hass,
@@ -22,7 +22,7 @@ def issue(hass, key, present):
             key,
             is_fixable=False,
             severity=ir.IssueSeverity.ERROR,
-            translation_key=key,
+            translation_key=translation_key or key,
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, key)
@@ -91,9 +91,12 @@ async def async_setup_entry(hass, entry):
         raise ConfigEntryError("Alexa API unavailable") from exc
     try:
         hook = compat.Hook(hass, entry.options)
-    except compat.UnsafeFilter:
-        issue(hass, "fallback", True)
-        raise ConfigEntryError("Check Alexa YAML filter") from None
+    except compat.UnsafeFilter as exc:
+        reason = str(exc)
+        issue(hass, "fallback", True, reason)
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key=reason
+        ) from None
     except Exception:
         issue(hass, "incompatible", True)
         raise ConfigEntryNotReady("Manual Alexa view missing or incompatible") from None

@@ -18,7 +18,14 @@
       }
     },
     "error": {
-      "invalid": "Wähle vorhandene, unterschiedliche Labels."
+      "invalid": "Wähle vorhandene, unterschiedliche Labels.",
+      "domain_grants": "Der aktive Alexa-Filter enthält include_domains. Übernimm die gewünschten Entitäten einzeln in include_entities, entferne include_domains und starte Home Assistant neu. Siehe Migrationsanleitung.",
+      "empty_filter": "Der native Alexa-Filter fehlt oder ist leer. Dadurch können fast alle Entitäten freigegeben sein. Richte den Filter passend zum Modus ein und starte Home Assistant neu.",
+      "need_deny": "Nur Label benötigt ausschließlich exclude_entity_globs mit dem Eintrag \"*.*\". Wähle für eine explizite Liste einen YAML-Modus.",
+      "need_list": "YAML-Modi benötigen eine gefüllte Liste include_entities. Wähle für den Sperrfilter Nur Label.",
+      "unsupported_rules": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu.",
+      "overlap": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu.",
+      "invalid_mode": "Wähle einen gültigen Freigabemodus."
     },
     "abort": {
       "already_configured": "Bereits eingerichtet."
@@ -50,7 +57,14 @@
       }
     },
     "error": {
-      "invalid": "Wähle vorhandene, unterschiedliche Labels."
+      "invalid": "Wähle vorhandene, unterschiedliche Labels.",
+      "domain_grants": "Der aktive Alexa-Filter enthält include_domains. Übernimm die gewünschten Entitäten einzeln in include_entities, entferne include_domains und starte Home Assistant neu. Siehe Migrationsanleitung.",
+      "empty_filter": "Der native Alexa-Filter fehlt oder ist leer. Dadurch können fast alle Entitäten freigegeben sein. Richte den Filter passend zum Modus ein und starte Home Assistant neu.",
+      "need_deny": "Nur Label benötigt ausschließlich exclude_entity_globs mit dem Eintrag \"*.*\". Wähle für eine explizite Liste einen YAML-Modus.",
+      "need_list": "YAML-Modi benötigen eine gefüllte Liste include_entities. Wähle für den Sperrfilter Nur Label.",
+      "unsupported_rules": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu.",
+      "overlap": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu.",
+      "invalid_mode": "Wähle einen gültigen Freigabemodus."
     },
     "abort": {
       "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut."
@@ -82,10 +96,6 @@
       "title": "Alexa Label Filter – Handlungsbedarf",
       "description": "Prüfe Core-Kompatibilität und die manuelle Alexa-Konfiguration. Lade den Eintrag erneut."
     },
-    "fallback": {
-      "title": "Alexa Label Filter – Handlungsbedarf",
-      "description": "Native Freigaben bleiben aktiv! Prüfe Filter und Modus laut Installationsanleitung und starte Core neu."
-    },
     "policy": {
       "title": "Alexa Label Filter – Handlungsbedarf",
       "description": "Prüfe Labels, Registrierungen und Filterstatus. Lade die Integration neu."
@@ -93,6 +103,38 @@
     "events": {
       "title": "Alexa Label Filter – Handlungsbedarf",
       "description": "Prüfe Event Gateway und native Autorisierung. Nutze die manuelle Gerätesuche."
+    },
+    "domain_grants": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Der aktive Alexa-Filter enthält include_domains. Übernimm die gewünschten Entitäten einzeln in include_entities, entferne include_domains und starte Home Assistant neu. Siehe Migrationsanleitung."
+    },
+    "empty_filter": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Der native Alexa-Filter fehlt oder ist leer. Dadurch können fast alle Entitäten freigegeben sein. Richte den Filter passend zum Modus ein und starte Home Assistant neu."
+    },
+    "need_deny": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Nur Label benötigt ausschließlich exclude_entity_globs mit dem Eintrag \"*.*\". Wähle für eine explizite Liste einen YAML-Modus."
+    },
+    "need_list": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "YAML-Modi benötigen eine gefüllte Liste include_entities. Wähle für den Sperrfilter Nur Label."
+    },
+    "unsupported_rules": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu."
+    },
+    "overlap": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu."
+    },
+    "invalid_mode": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Wähle einen gültigen Freigabemodus."
+    },
+    "deny_failed": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Der native Alexa-Filter hat die Sperrprüfung nicht bestanden. Prüfe die aktive Core-Konfiguration."
     }
   },
   "services": {
@@ -107,6 +149,32 @@
     "list_exposed": {
       "name": "Freigegebene Entitäts-IDs auflisten",
       "description": "Freigegebene Entitäts-IDs auflisten."
+    }
+  },
+  "exceptions": {
+    "domain_grants": {
+      "message": "Der aktive Alexa-Filter enthält include_domains. Übernimm die gewünschten Entitäten einzeln in include_entities, entferne include_domains und starte Home Assistant neu. Siehe Migrationsanleitung."
+    },
+    "empty_filter": {
+      "message": "Der native Alexa-Filter fehlt oder ist leer. Dadurch können fast alle Entitäten freigegeben sein. Richte den Filter passend zum Modus ein und starte Home Assistant neu."
+    },
+    "need_deny": {
+      "message": "Nur Label benötigt ausschließlich exclude_entity_globs mit dem Eintrag \"*.*\". Wähle für eine explizite Liste einen YAML-Modus."
+    },
+    "need_list": {
+      "message": "YAML-Modi benötigen eine gefüllte Liste include_entities. Wähle für den Sperrfilter Nur Label."
+    },
+    "unsupported_rules": {
+      "message": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu."
+    },
+    "overlap": {
+      "message": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu."
+    },
+    "invalid_mode": {
+      "message": "Wähle einen gültigen Freigabemodus."
+    },
+    "deny_failed": {
+      "message": "Der native Alexa-Filter hat die Sperrprüfung nicht bestanden. Prüfe die aktive Core-Konfiguration."
     }
   }
 }
