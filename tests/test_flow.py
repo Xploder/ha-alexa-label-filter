@@ -49,3 +49,41 @@ async def test_options(hass):
     assert entry.runtime_data.sync.status == "unavailable"
     assert await manager.async_unload(entry.entry_id)
     assert not hass.services.has_service(DOMAIN, "sync")
+
+
+async def test_migration(hass):
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers.entityfilter import FILTER_SCHEMA
+
+    from custom_components.alexa_label_filter.compatibility import locate
+
+    hass.config.components.add("alexa")
+    locate(hass)._config["filter"] = FILTER_SCHEMA(
+        {"include_entities": ["switch.desk"]}
+    )
+    manager = hass.config_entries
+    flow = await manager.flow.async_init(DOMAIN, context={"source": "user"})
+    entry = (
+        await manager.flow.async_configure(
+            flow["flow_id"], {"label": "alexa", "mode": "or"}
+        )
+    )["result"]
+    await hass.async_block_till_done()
+    reg = er.async_get(hass)
+    for change in (True, False):
+        flow = await manager.options.async_init(entry.entry_id)
+        preview = await manager.options.async_configure(
+            flow["flow_id"], {**entry.options, "migrate": True}
+        )
+        assert preview["description_placeholders"]["add"] == "switch.desk"
+        assert not reg.async_get("switch.desk").labels
+        if change:
+            hass.states.async_remove("switch.desk")
+        result = await manager.options.async_configure(
+            flow["flow_id"], {"confirm": True}
+        )
+        if change:
+            assert result["type"] == "abort"
+            hass.states.async_set("switch.desk", "off")
+    assert "alexa" in reg.async_get("switch.desk").labels
+    await manager.async_unload(entry.entry_id)

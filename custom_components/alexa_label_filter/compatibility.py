@@ -133,3 +133,6 @@ class Hook:
         if response.status == 401:
             self.config.async_invalidate_access_token()
         return response.status
+
+    def listed_ids(self):
+        return set(self.native.config["include_entities"])

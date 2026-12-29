@@ -37,12 +37,23 @@
           "auto": "Send automatic Alexa updates",
           "delay": "Delay",
           "protect": "Block multiple deletions",
-          "diagnostics": "Diagnostic entities"
+          "diagnostics": "Diagnostic entities",
+          "migrate": "Preview YAML migration (leave options unchanged, sync off)"
+        }
+      },
+      "confirm": {
+        "title": "Migration",
+        "description": "YAML list {native}\n\nAdd label to {add}\n\nCurrent and projected label-only access with the same device settings {after}",
+        "data": {
+          "confirm": "Apply labels now"
         }
       }
     },
     "error": {
       "invalid": "Choose existing, distinct labels."
+    },
+    "abort": {
+      "changed": "Cancelled. Review settings and preview again."
     }
   },
   "selector": {

@@ -3,6 +3,7 @@
 import probatio as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import selector as s
 
@@ -28,6 +29,11 @@ def form(flow, step, values, error=None):
             ),
             vol.Required("protect", default=True): s.BooleanSelector(),
             vol.Required("diagnostics", default=True): s.BooleanSelector(),
+            **(
+                {vol.Optional("migrate", default=False): s.BooleanSelector()}
+                if step == "init" and values.get("mode") == "or"
+                else {}
+            ),
         }
     )
     return flow.async_show_form(
@@ -60,6 +66,16 @@ class Flow(ConfigFlow, domain=DOMAIN):
 class Options(OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
         if user_input is not None and valid(self.hass, user_input):
+            if user_input.pop("migrate", False):
+                if (
+                    user_input != dict(self.config_entry.options)
+                    or user_input["mode"] != "or"
+                    or user_input["auto"]
+                ):
+                    return self.async_abort(reason="changed")
+                self.saved = user_input
+                self.preview = self.snapshot()
+                return await self.async_step_confirm()
             return self.async_create_entry(title="", data=user_input)
         return form(
             self,
@@ -67,3 +83,43 @@ class Options(OptionsFlowWithReload):
             user_input or self.config_entry.options,
             "invalid" if user_input else None,
         )
+
+    def snapshot(self):
+        runtime = self.config_entry.runtime_data
+        registry = er.async_get(self.hass)
+        before = runtime.exposed()
+        native = runtime.hook.listed_ids()
+        missing = {
+            eid: registry.entities[eid].id
+            for eid in before
+            if eid in native
+            and self.saved["label"] not in registry.entities[eid].labels
+        }
+        return before, sorted(native), missing
+
+    async def async_step_confirm(self, user_input=None):
+        before, native, missing = self.preview
+        if not user_input:
+            return self.async_show_form(
+                step_id="confirm",
+                data_schema=vol.Schema(
+                    {vol.Required("confirm", default=False): s.BooleanSelector()}
+                ),
+                description_placeholders={
+                    "native": ", ".join(native) or "—",
+                    "add": ", ".join(missing) or "—",
+                    "after": ", ".join(before) or "—",
+                },
+            )
+        if (
+            not user_input["confirm"]
+            or dict(self.config_entry.options) != self.saved
+            or self.preview != self.snapshot()
+        ):
+            return self.async_abort(reason="changed")
+        registry = er.async_get(self.hass)
+        for eid in missing:
+            registry.async_update_entity(
+                eid, labels=registry.entities[eid].labels | {self.saved["label"]}
+            )
+        return self.async_create_entry(title="", data=self.saved)

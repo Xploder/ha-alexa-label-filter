@@ -7,6 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import start
+from homeassistant.helpers.importlib import async_import_module
 from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN, PLATFORMS
@@ -84,13 +85,13 @@ class Runtime:
 
 async def async_setup_entry(hass, entry):
     try:
-        from .compatibility import Hook, UnsafeFilter
+        compat = await async_import_module(hass, f"{__package__}.compatibility")
     except ImportError as exc:
         issue(hass, "incompatible", True)
         raise ConfigEntryError("Alexa API unavailable") from exc
     try:
-        hook = Hook(hass, entry.options)
-    except UnsafeFilter:
+        hook = compat.Hook(hass, entry.options)
+    except compat.UnsafeFilter:
         issue(hass, "fallback", True)
         raise ConfigEntryError("Check Alexa YAML filter") from None
     except Exception:
@@ -102,9 +103,9 @@ async def async_setup_entry(hass, entry):
     entry.async_on_unload(runtime.close)
     if entry.options["auto"]:
         try:
-            from .sync import Sync
+            sync = await async_import_module(hass, f"{__package__}.sync")
 
-            runtime.sync = Sync(runtime)
+            runtime.sync = sync.Sync(runtime)
             entry.async_on_unload(runtime.sync.cancel)
         except Exception:
             runtime.sync = None

@@ -37,12 +37,23 @@
           "auto": "Alexa automatisch synchronisieren",
           "delay": "Verzögerung",
           "protect": "Mehrfachlöschungen sperren",
-          "diagnostics": "Diagnoseentitäten"
+          "diagnostics": "Diagnoseentitäten",
+          "migrate": "YAML-Übernahme prüfen (Optionen unverändert lassen, Sync aus)"
+        }
+      },
+      "confirm": {
+        "title": "Migration",
+        "description": "YAML-Liste {native}\n\nLabel hinzufügen bei {add}\n\nAktuell und nach Übernahme mit Nur Label bei gleichen Geräteoptionen {after}",
+        "data": {
+          "confirm": "Labels jetzt zuweisen"
         }
       }
     },
     "error": {
       "invalid": "Wähle vorhandene, unterschiedliche Labels."
+    },
+    "abort": {
+      "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut."
     }
   },
   "selector": {
