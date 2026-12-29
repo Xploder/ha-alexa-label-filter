@@ -8,6 +8,7 @@ from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import selector as s
 from homeassistant.helpers.importlib import async_import_module
 
+from .backup import export_settings, parse_settings
 from .const import DOMAIN
 from .exposure import GRANTS, labels_ready
 
@@ -97,6 +98,7 @@ class Flow(ConfigFlow, domain=DOMAIN):
 
 class Options(OptionsFlowWithReload):
     candidates: dict
+    missing: dict
     removals: tuple
 
     async def async_step_init(self, user_input=None):
@@ -110,7 +112,8 @@ class Options(OptionsFlowWithReload):
         if self.saved["mode"] == "or":
             tasks.append("migrate")
         if self.runtime.sync:
-            tasks.append("deletions")
+            tasks.extend(["history", "deletions"])
+        tasks.extend(["backup", "restore", "orphans"])
         tasks.append("settings")
         return self.async_show_menu(step_id="init", menu_options=tasks)
 
@@ -186,11 +189,13 @@ class Options(OptionsFlowWithReload):
             and self.overrides == self.config_entry.data.get("overrides", {})
         )
 
-    def save_metadata(self, updated):
+    def save_metadata(self, updated, options=None):
         entry = self.config_entry
         self.hass.config_entries.async_update_entry(
             entry, data={**entry.data, "overrides": updated}
         )
+        if options is not None and options != self.saved:
+            return self.async_create_entry(title="", data=options)
         self.runtime.hook.apply_metadata(updated)
         self.runtime.changed()
         return self.async_create_entry(title="", data=dict(entry.options))
@@ -351,6 +356,7 @@ class Options(OptionsFlowWithReload):
             errors={"name": "bad_name"} if user_input is not None else {},
             description_placeholders={
                 "entity": self.eid,
+                **hook.device_details(self.eid),
                 "name": safe_text(info.get("name", "—")),
                 "category": ", ".join(info.get("categories", [])) or "—",
                 "yaml_name": safe_text(yaml.get("name", "—")),
@@ -477,6 +483,164 @@ class Options(OptionsFlowWithReload):
                 else {}
             ),
             description_placeholders=values,
+        )
+
+    async def async_step_backup(self, user_input=None):
+        if not self.current():
+            return self.async_abort(reason="changed")
+        if user_input is not None:
+            return self.async_create_entry(title="", data=self.saved)
+        return self.async_show_form(
+            step_id="backup",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        "json",
+                        description={
+                            "suggested_value": export_settings(
+                                self.saved, self.overrides
+                            )
+                        },
+                    ): s.TextSelector({"multiline": True})
+                }
+            ),
+        )
+
+    def restore_preview(self):
+        registry = er.async_get(self.hass)
+        before = set(self.runtime.exposed())
+        after = {
+            eid
+            for eid in registry.entities
+            if self.runtime.hook.adapter(eid, self.restored)
+        }
+        rows = []
+        for uid, fields in sorted(self.replacements.items()):
+            entry = registry.async_get(uid)
+            rows.append(
+                f"{entry.entity_id if entry else '? ' + uid} · {safe_text(fields.get('name', '—'))} · {fields.get('display_categories', '—')}"
+            )
+        removed = []
+        for uid in sorted(self.overrides.keys() - self.replacements.keys()):
+            entry = registry.async_get(uid)
+            removed.append(entry.entity_id if entry else uid)
+        return {
+            "added": ", ".join(sorted(after - before)) or "—",
+            "revoked": ", ".join(sorted(before - after)) or "—",
+            "removed": ", ".join(removed) or "—",
+            "items": "\n\n".join(rows) or "—",
+            **{
+                k: safe_text(self.restored.get(k, "—"))
+                for k in (
+                    "label",
+                    "exclude",
+                    "mode",
+                    "devices",
+                    "auto",
+                    "protect",
+                    "delay",
+                    "diagnostics",
+                )
+            },
+        }
+
+    async def async_step_restore(self, user_input=None):
+        if not self.current():
+            return self.async_abort(reason="changed")
+        error = None
+        if user_input is not None:
+            try:
+                self.restored, self.replacements = parse_settings(user_input["json"])
+            except ValueError, TypeError, vol.Invalid, RecursionError:
+                error = "bad_backup"
+            else:
+                error = await validation_error(self.hass, self.restored)
+                if not error:
+                    self.plan = self.restore_preview()
+                    return self.async_show_form(
+                        step_id="restore_confirm",
+                        data_schema=vol.Schema(
+                            {
+                                vol.Required(
+                                    "confirm", default=False
+                                ): s.BooleanSelector()
+                            }
+                        ),
+                        description_placeholders=self.plan,
+                    )
+        return self.async_show_form(
+            step_id="restore",
+            data_schema=vol.Schema(
+                {vol.Required("json"): s.TextSelector({"multiline": True})}
+            ),
+            errors={"base": error} if error else {},
+        )
+
+    async def async_step_restore_confirm(self, user_input=None):
+        if (
+            not user_input
+            or not user_input["confirm"]
+            or not self.current()
+            or await validation_error(self.hass, self.restored)
+            or self.plan != self.restore_preview()
+        ):
+            return self.async_abort(reason="changed")
+        return self.save_metadata(self.replacements, self.restored)
+
+    async def async_step_orphans(self, user_input=None):
+        if not self.current():
+            return self.async_abort(reason="changed")
+        missing = self.runtime.orphaned()
+        if user_input is not None:
+            if (
+                not user_input["confirm"]
+                or not user_input["entities"]
+                or missing != self.missing
+            ):
+                return self.async_abort(reason="changed")
+            updated = self.overrides.copy()
+            for uid in user_input["entities"]:
+                updated.pop(uid, None)
+            return self.save_metadata(updated)
+        if not missing:
+            return self.async_abort(reason="empty")
+        self.missing = missing
+        choices: list[s.SelectOptionDict] = [
+            {
+                "value": uid,
+                "label": f"{fields.get('name', '—')} · {fields.get('display_categories', '—')} · {uid}",
+            }
+            for uid, fields in sorted(missing.items())
+        ]
+        return self.async_show_form(
+            step_id="orphans",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("entities"): s.SelectSelector(
+                        {
+                            "options": choices,
+                            "multiple": True,
+                            "mode": s.SelectSelectorMode.LIST,
+                        }
+                    ),
+                    vol.Required("confirm", default=False): s.BooleanSelector(),
+                }
+            ),
+        )
+
+    async def async_step_history(self, user_input=None):
+        if not self.current() or not self.runtime.sync:
+            return self.async_abort(reason="changed")
+        if user_input is not None:
+            return self.async_create_entry(title="", data=self.saved)
+        rows = [
+            f"`{h['time']}` · {h['error'] or h['status']} · {h['sent']} / {h['deleted']} / {h['pending']}"
+            for h in self.runtime.sync.history
+        ]
+        return self.async_show_form(
+            step_id="history",
+            data_schema=vol.Schema({}),
+            description_placeholders={"items": "\n\n".join(rows) or "—"},
         )
 
     async def async_step_deletions(self, user_input=None):

@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+from collections import deque
 from itertools import batched
 
 from aiohttp import ClientError
@@ -33,6 +34,7 @@ class Sync:
         # A stored record alone can never authorize a deletion after restart.
         self.seen = set()
         self.known = None
+        self.history: deque[dict] = deque(maxlen=20)
         self.force = False
         self.pending_count = 0
         self.last_sync = None
@@ -149,6 +151,7 @@ class Sync:
         return False
 
     async def run(self):
+        sent = deleted = 0
         self.status = "running"
         self.error = None
         force, self.force = self.force, False
@@ -199,6 +202,10 @@ class Sync:
                     if not await self.deliver(batch, delete, removed):
                         self.status = "failed" if self.error else "stale"
                         return
+                    if delete:
+                        deleted += len(group)
+                    else:
+                        sent += len(group)
                     updated = self.known.copy()
                     for eid in batch:
                         if delete:
@@ -222,6 +229,17 @@ class Sync:
             self.error = "sync"
             self.status = "failed"
         finally:
+            if self.status != "running":
+                self.history.appendleft(
+                    {
+                        "time": dt_util.utcnow().isoformat(timespec="seconds"),
+                        "status": self.status,
+                        "error": self.error,
+                        "sent": sent,
+                        "deleted": deleted,
+                        "pending": self.pending_count,
+                    }
+                )
             self.runtime.notify()
             if self.pending:
                 self.pending = False

@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels without restarting Home Assistant. Amazon’s device list may take longer to update.
 
-**Experimental 0.3.0.dev1 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.3.0.dev2 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -55,7 +55,19 @@ Open **Settings → Devices & services → Alexa Label Filter → Configure**. C
 
 Editing an Alexa name leaves the Home Assistant entity ID and access rules intact. With automatic updates off, ask Alexa to discover devices after editing.
 
+## Back up and restore settings
+
+1. Open **Configure → Back up settings** and copy the entire text into a private UTF-8 JSON file. The editor displays a copy. Editing it does not change settings.
+2. On the same Home Assistant instance, open **Configure → Restore settings** and paste the JSON. Check the filter, selected labels, device inheritance, automatic updates, deletion protection, diagnostic options and individual device values.
+3. Review new and revoked access under the current label assignments. A question mark marks a missing registry entry. **Replace settings now** replaces all integration options and UI overrides, including clearing overrides absent from the backup. If the preview changes before confirmation, start again.
+
+Use a full Home Assistant backup for recovery of YAML, Alexa authorization, entity and device registries, or label assignments. The JSON contains registry IDs, UI names and categories and uses the existing registry identities. Keep the file private. The integration must be loaded to use this menu. See [backup limits](docs/SECURITY.md#settings-backups).
+
 ## Operations
+
+- **Edit Alexa name and category** also shows the endpoint ID, Alexa interfaces, readable properties and properties supporting proactive reports. These come from the local discovery payload. Actual delivery depends on the gateway and skill.
+- **Sync history** appears when automatic updates are enabled. It shows the last 20 completed runs in memory, newest first, with UTC timestamps, results, update counts, deletion counts and pending changes. Reloading clears history.
+- **Review orphaned settings** lists saved names and categories whose registry entries no longer exist. A Repairs warning and the optional orphan count sensor flag these entries. Select only obsolete values and confirm to remove them. A temporarily unavailable device with a registry entry keeps its settings.
 
 - Admin actions `refresh`, `list_exposed` and `sync` use the `alexa_label_filter` domain. Sync queues work only when enabled.
 - Diagnostic entities show policy health, event gateway configuration and counts of exposed, excluded and unsupported candidates. Pending changes reflect the last computed sync plan. Last successful sync records completed reconciliations during this load, including runs with no changes.

@@ -10,6 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             for key in (
                 "exposed_entities",
                 "excluded_entities",
+                "orphaned_overrides",
                 "unsupported_entities",
                 "pending_changes",
                 "last_sync",
@@ -46,6 +47,7 @@ class Metric(Diagnostic, SensorEntity):
         return {
             "exposed_entities": runtime.count,
             "excluded_entities": runtime.excluded,
+            "orphaned_overrides": runtime.orphans,
             "unsupported_entities": runtime.unsupported,
             "pending_changes": sync.pending_count if sync else 0,
             "sync_status": sync.status if sync else "off",

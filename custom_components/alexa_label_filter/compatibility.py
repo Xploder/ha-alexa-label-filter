@@ -156,14 +156,46 @@ class Hook:
             "categories": entity.display_categories() or [],
         }
 
-    def adapter(self, eid):
+    def device_details(self, eid):
+        """Show only discovery fields relevant to the editor."""
+        entity = self.adapter(eid)
+        if entity is None:
+            return {
+                "endpoint": "—",
+                "capabilities": "—",
+                "readable": "—",
+                "reported": "—",
+            }
+        payload = entity.serialize_discovery()
+        capabilities = set()
+        readable = set()
+        reported = set()
+        for cap in payload["capabilities"]:
+            interface = cap["interface"]
+            if instance := cap.get("instance"):
+                interface += f" ({instance})"
+            capabilities.add(interface)
+            properties = cap.get("properties", {})
+            names = {value["name"] for value in properties.get("supported", [])}
+            if properties.get("retrievable"):
+                readable.update(names)
+            if properties.get("proactivelyReported"):
+                reported.update(names)
+        return {
+            "endpoint": payload["endpointId"],
+            "capabilities": ", ".join(sorted(capabilities)) or "—",
+            "readable": ", ".join(sorted(readable)) or "—",
+            "reported": ", ".join(sorted(reported)) or "—",
+        }
+
+    def adapter(self, eid, options=None):
         state = self.hass.states.get(eid)
         if (
             not self.active
             or not state
             or state.entity_id != eid
             or state.domain not in ENTITY_ADAPTERS
-            or not permitted(self.hass, self.options, self.native, state)
+            or not permitted(self.hass, options or self.options, self.native, state)
         ):
             return None
         entity = ENTITY_ADAPTERS[state.domain](self.hass, self.config, state)

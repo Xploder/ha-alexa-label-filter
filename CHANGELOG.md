@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### 0.3.0.dev2
+
+- Export and restore integration options and UI overrides as JSON with a preview of access changes.
+- Show the Alexa endpoint, supported interfaces and reported properties in the device editor.
+- Keep a 20-run sync history with error guidance and counts in diagnostics.
+- Detect orphaned UI overrides, create a Repairs warning and allow selective cleanup.
+
 ### 0.3.0.dev1
 
 - Separate device tasks from filter settings in the Home Assistant options menu.

@@ -406,3 +406,152 @@ async def test_duplicate_names_only_for_exposed_devices(hass):
     assert overview["description_placeholders"]["duplicates"] == "—"
     await configure(overview["flow_id"], {})
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def export_json(hass, entry):
+    import probatio
+    from homeassistant.helpers import config_validation as cv
+
+    flow = await manage(hass, entry, "backup")
+    fields = probatio.to_field_list(
+        flow["data_schema"], custom_serializer=cv.custom_serializer
+    )
+    await hass.config_entries.options.async_configure(flow["flow_id"], {})
+    return fields[0]["description"]["suggested_value"]
+
+
+async def test_settings_backup(hass):
+    import json
+
+    from homeassistant.helpers import label_registry as lr
+
+    config = locate(hass)
+    config._config["client_secret"] = "not-exported"
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
+    edit = await configure(flow, {"entity": "switch.desk"})
+    assert "Alexa.PowerController" in edit["description_placeholders"]["capabilities"]
+    assert edit["description_placeholders"]["endpoint"] == "switch#desk"
+    assert "powerState" in edit["description_placeholders"]["readable"]
+    await configure(flow, {"name": "Study", "display_categories": "LIGHT"})
+    raw = await export_json(hass, entry)
+    assert "Study" in raw and "not-exported" not in raw
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
+    await configure(flow, {"entity": "switch.desk"})
+    await configure(flow, {"reset": True})
+    lr.async_get(hass).async_create("Other")
+    settings = (await manage(hass, entry, "settings"))["flow_id"]
+    await configure(settings, {**entry.options, "label": "other", "auto": False})
+    await hass.async_block_till_done()
+    for stale in (True, False):
+        flow = (await manage(hass, entry, "restore"))["flow_id"]
+        preview = await configure(flow, {"json": raw})
+        assert preview["description_placeholders"]["added"] == "switch.desk"
+        assert not entry.data["overrides"]
+        if stale:
+            er.async_get(hass).async_update_entity("switch.desk", labels=set())
+        result = await configure(flow, {"confirm": True})
+        if stale:
+            assert result["reason"] == "changed"
+            assert entry.options["label"] == "other"
+            er.async_get(hass).async_update_entity("switch.desk", labels={"alexa"})
+    await hass.async_block_till_done()
+    assert entry.runtime_data.sync
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Study"
+    assert json.loads(await export_json(hass, entry)) == json.loads(raw)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_invalid_backup(hass):
+    import json
+
+    entry = await setup_editor(hass)
+    raw = await export_json(hass, entry)
+    flow = (await manage(hass, entry, "restore"))["flow_id"]
+    data = json.loads(raw)
+    for invalid in (
+        "{}",
+        "invalid",
+        json.dumps({**data, "version": 2}),
+        json.dumps({**data, "options": {**data["options"], "auto": "false"}}),
+        json.dumps({**data, "overrides": {"z" * 32: {"name": "Other"}}}),
+        json.dumps({**data, "overrides": {"b" * 32: {"name": " "}}}),
+        json.dumps({**data, "extra": "unexpected"}),
+    ):
+        result = await hass.config_entries.options.async_configure(
+            flow, {"json": invalid}
+        )
+        assert result["errors"] == {"base": "bad_backup"}
+    assert not entry.data
+    hass.config_entries.options.async_abort(flow)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_orphan_review_and_restore(hass):
+    from homeassistant.helpers import issue_registry as ir
+
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
+    await configure(flow, {"entity": "switch.desk"})
+    await configure(flow, {"name": "Study"})
+    raw = await export_json(hass, entry)
+    reg = er.async_get(hass)
+    uid = reg.async_get("switch.desk").id
+    reg.async_remove("switch.desk")
+    await hass.async_block_till_done()
+    entry.runtime_data.refresh()
+    assert ir.async_get(hass).async_get_issue(entry.domain, "orphans")
+    assert hass.states.is_state("sensor.alexa_label_filter_orphaned_overrides", "1")
+    flow = await manage(hass, entry, "orphans")
+    assert uid in entry.data["overrides"]
+    await configure(flow["flow_id"], {"entities": [uid], "confirm": True})
+    entry.runtime_data.refresh()
+    assert not ir.async_get(hass).async_get_issue(entry.domain, "orphans")
+    assert (await manage(hass, entry, "orphans"))["reason"] == "empty"
+    flow = (await manage(hass, entry, "restore"))["flow_id"]
+    plan = await configure(flow, {"json": raw})
+    assert "? " + uid in plan["description_placeholders"]["items"]
+    await configure(flow, {"confirm": True})
+    assert uid in entry.runtime_data.orphaned()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_history(hass):
+    entry = await setup_editor(hass)
+    sync = entry.runtime_data.sync
+    for _ in range(22):
+        await sync.run()
+    assert len(sync.history) == 20
+    history = await manage(hass, entry, "history")
+    rows = history["description_placeholders"]["items"]
+    assert rows.count("unavailable") == 20
+    assert "switch.desk" not in rows
+    await hass.config_entries.options.async_configure(history["flow_id"], {})
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_restore_clears_and_checks_filter(hass):
+    import json
+
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    original = await export_json(hass, entry)
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
+    await configure(flow, {"entity": "switch.desk"})
+    await configure(flow, {"name": "Study"})
+    flow = (await manage(hass, entry, "restore"))["flow_id"]
+    backup = json.loads(original)
+    backup["options"]["mode"] = "or"
+    invalid = await configure(flow, {"json": json.dumps(backup)})
+    assert invalid["errors"] == {"base": "unsupported_rules"}
+    preview = await configure(flow, {"json": original})
+    assert preview["description_placeholders"]["removed"] == "switch.desk"
+    assert (await configure(flow, {"confirm": False}))["reason"] == "changed"
+    assert entry.data["overrides"]
+    flow = (await manage(hass, entry, "restore"))["flow_id"]
+    await configure(flow, {"json": original})
+    await configure(flow, {"confirm": True})
+    assert not entry.data["overrides"]
+    await hass.config_entries.async_unload(entry.entry_id)

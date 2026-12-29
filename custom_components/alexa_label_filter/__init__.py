@@ -36,12 +36,21 @@ class Runtime:
         self.hook = hook
         self.listeners = set()
         self.timer = None
+        self.orphans = 0
         self.count = 0
         self.excluded = 0
         self.unsupported = 0
         self.selected = set()
         self.healthy = False
         self.sync = None
+
+    def orphaned(self):
+        registry = er.async_get(self.hass)
+        return {
+            uid: fields
+            for uid, fields in self.entry.data.get("overrides", {}).items()
+            if not registry.async_get(uid)
+        }
 
     def overview(self):
         registry = er.async_get(self.hass)
@@ -74,6 +83,19 @@ class Runtime:
         self.timer = None
         self.hook.error = None
         try:
+            self.orphans = len(self.orphaned())
+            if self.orphans:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    "orphans",
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key="orphans",
+                    translation_placeholders={"count": str(self.orphans)},
+                )
+            else:
+                issue(self.hass, "orphans", False)
             groups = self.overview()
             self.selected = {eid for ids in groups.values() for eid in ids}
             self.count = sum(len(groups.get(key, ())) for key in GRANTS)
@@ -233,7 +255,7 @@ async def async_unload_entry(hass, entry):
         return False
     if entry.runtime_data.sync:
         await entry.runtime_data.sync.stop()
-    for key in ("policy", "events"):
+    for key in ("policy", "events", "orphans"):
         issue(hass, key, False)
     return True
 
@@ -242,5 +264,5 @@ async def async_remove_entry(hass, entry):
     from homeassistant.helpers.storage import Store
 
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
-    for key in ("policy", "events", "fallback", "incompatible", "renamed"):
+    for key in ("policy", "events", "fallback", "incompatible", "renamed", "orphans"):
         issue(hass, key, False)

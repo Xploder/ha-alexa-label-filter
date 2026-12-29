@@ -42,7 +42,11 @@
           "choose": "Alexa-Namen und Kategorie bearbeiten",
           "settings": "Filter und Synchronisierung",
           "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)",
-          "bulk": "Kategorie für mehrere Geräte festlegen"
+          "bulk": "Kategorie für mehrere Geräte festlegen",
+          "backup": "Einstellungen sichern",
+          "restore": "Einstellungen wiederherstellen",
+          "history": "Synchronisierungsprotokoll",
+          "orphans": "Verwaiste Einstellungen prüfen"
         }
       },
       "confirm": {
@@ -60,7 +64,7 @@
       },
       "edit": {
         "title": "Alexa-Name und Kategorie",
-        "description": "**{entity}**\n\nAktuelle Werte für die Gerätesuche · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nEin leeres Feld verwendet YAML oder den Standard von Home Assistant. Die Kategorie ändert nur die Darstellung. Freigabe und Funktionen bleiben gleich.",
+        "description": "**{entity}**\n\nAktuelle Werte für die Gerätesuche · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nEin leeres Feld verwendet YAML oder den Standard von Home Assistant. Die Kategorie ändert nur die Darstellung. Freigabe und Funktionen bleiben gleich.\n\n**An Alexa gemeldete Funktionen**\n\n{capabilities}\n\nAlexa-ID · {endpoint}\n\nAbrufbare Eigenschaften · {readable}\n\nFür automatische Statusmeldungen vorgesehen · {reported}",
         "data": {
           "name": "Alexa-Name",
           "display_categories": "Alexa-Anzeigekategorie",
@@ -117,6 +121,39 @@
         "data": {
           "confirm": "Kategorie für alle ausgewählten Entitäten übernehmen"
         }
+      },
+      "backup": {
+        "title": "Einstellungen sichern",
+        "description": "Kopiere den vollständigen Text in eine private JSON-Datei. Sie enthält Filter- und Synchronisierungsoptionen, Register-IDs, UI-Namen und Kategorien. YAML, Zugangsdaten und Label-Zuweisungen bleiben außen vor. Änderungen am Text werden verworfen.",
+        "data": {
+          "json": "JSON kopieren"
+        }
+      },
+      "restore": {
+        "title": "Einstellungen wiederherstellen",
+        "description": "Füge eine vertrauenswürdige Sicherung aus dieser Home-Assistant-Instanz ein. Vor dem Übernehmen kannst du die Änderungen prüfen.",
+        "data": {
+          "json": "JSON-Sicherung"
+        }
+      },
+      "restore_confirm": {
+        "title": "Wiederherstellung prüfen",
+        "description": "Dies ersetzt alle Integrationseinstellungen und UI-Werte. Die automatische Synchronisierung kann Geräte bei Alexa löschen. True bedeutet aktiviert.\n\nLabel · {label} · Ausschluss · {exclude} · Modus · {mode}\n\nGeräte-Labels · {devices} · Automatische Synchronisierung · {auto} · Verzögerung · {delay} s · Löschschutz · {protect} · Diagnose · {diagnostics}\n\n**Neue Freigaben** · {added}\n\n**Entzogene Freigaben** · {revoked}\n\n**Entfernte UI-Werte** · {removed}\n\n**Wiederhergestellte Werte** (? bedeutet fehlender Registereintrag)\n\n{items}",
+        "data": {
+          "confirm": "Einstellungen jetzt ersetzen"
+        }
+      },
+      "orphans": {
+        "title": "Verwaiste Einstellungen prüfen",
+        "description": "Diese UI-Werte haben keinen passenden Eintrag im Entitätsregister. Behalte sie, wenn das Gerät zurückkehren könnte. Nur ausgewählte UI-Werte werden entfernt. Erstelle vorher eine Sicherung.",
+        "data": {
+          "entities": "Name · Kategorie · Register-ID",
+          "confirm": "Ausgewählte UI-Werte entfernen"
+        }
+      },
+      "history": {
+        "title": "Synchronisierungsprotokoll",
+        "description": "Letzte 20 Durchläufe seit dem Laden. UTC · Ergebnis · gesendet / gelöscht / ausstehend\n\n{items}\n\n**Ergebnisse**\n\nok · Abgeschlossen. stale oder http_409 · Auswahl geändert. Geräte prüfen und erneut synchronisieren.\n\nprotected · Labels und blockierte Löschungen prüfen. unavailable · Gateway-Konfiguration prüfen.\n\nhttp_401 oder http_403 · Skill-Autorisierung prüfen. http_429 · Anfragelimit erreicht, bitte warten. http_5xx · Netzwerk- oder Gateway-Fehler. Später erneut versuchen.\n\nsync · Integrationsdiagnose und Core-Kompatibilität prüfen. Andere HTTP-Codes weisen auf eine abgelehnte Anfrage hin."
       }
     },
     "error": {
@@ -129,7 +166,8 @@
       "overlap": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu.",
       "invalid_mode": "Wähle einen gültigen Freigabemodus.",
       "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt.",
-      "select_one": "Wähle mindestens eine Entität aus."
+      "select_one": "Wähle mindestens eine Entität aus.",
+      "bad_backup": "Ungültige Sicherung. Prüfe JSON, Version und unterstützte Werte."
     },
     "abort": {
       "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut.",
@@ -185,6 +223,9 @@
           "stale": "Während der Synchronisierung geändert",
           "ok": "Aktuell"
         }
+      },
+      "orphaned_overrides": {
+        "name": "Alexa Label Filter – Verwaiste Einstellungen"
       }
     },
     "button": {
@@ -247,6 +288,10 @@
     "renamed": {
       "title": "Alexa-Entitäts-ID geändert",
       "description": "Die Entitäts-ID hat sich von {old} zu {new} geändert. Die Entität kann in Alexa als neues Gerät erscheinen. Prüfe Routinen, alte Geräte in der Alexa-App und Verweise in YAML."
+    },
+    "orphans": {
+      "title": "Alexa-Einstellungen ohne passende Entitäten",
+      "description": "Für {count} gespeicherte Einträge fehlt die Entität im Register. Öffne unter Konfigurieren den Punkt „Verwaiste Einstellungen prüfen“. Es wurde nichts gelöscht."
     }
   },
   "services": {
