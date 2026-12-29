@@ -1,0 +1,101 @@
+"""All private Alexa coupling lives here."""
+
+import inspect
+from homeassistant.components.alexa import smart_home as sh, state_report as reports
+from homeassistant.components.alexa.entities import ENTITY_ADAPTERS
+from homeassistant.helpers.entityfilter import EntityFilter
+from .exposure import permitted
+
+
+class UnsafeFilter(ValueError):
+    """Native fallback cannot be accepted."""
+
+
+def locate(hass):
+    (route,) = (
+        r
+        for r in hass.http.app.router.routes()
+        if r.method == "POST" and r.resource.canonical == sh.SmartHomeView.url
+    )
+    captured = inspect.getclosurevars(route.handler).nonlocals
+    view = captured["view"]
+    if type(view) is not sh.SmartHomeView or captured["handler"] != view.post:
+        raise ValueError
+    config = view.smart_home_config
+    if type(config) is not sh.AlexaConfig or config.hass is not hass:
+        raise ValueError
+    return config
+
+
+class Hook:
+    error = None
+
+    def __init__(self, hass, options):
+        self.hass = hass
+        self.options = options
+        config = self.config = locate(hass)
+        original = self.original = config.should_expose
+        if (
+            "should_expose" in vars(config)
+            or original.__module__ != sh.__name__
+            or original.__qualname__ != "AlexaConfig.should_expose"
+            or original.__code__.co_filename != sh.__file__
+            or list(inspect.signature(original, follow_wrapped=False).parameters)
+            != ["entity_id"]
+        ):
+            raise ValueError
+        inspect.signature(original).bind("light.test")
+        native = self.native = config._config["filter"]
+        if type(native) is not EntityFilter or native.empty_filter:
+            raise UnsafeFilter
+        rules = {k: v for k, v in native.config.items() if v}
+        if options["mode"] == "label":
+            if rules != {"exclude_entity_globs": ["*.*"]}:
+                raise UnsafeFilter
+        elif (
+            options["mode"] not in ("and", "or")
+            or not rules.get("include_entities")
+            or rules.keys()
+            - {
+                "include_entities",
+                "exclude_entities",
+                "exclude_domains",
+                "exclude_entity_globs",
+            }
+        ):
+            raise UnsafeFilter
+        self.callback = self.allowed
+        config.should_expose = self.callback
+
+    @property
+    def active(self):
+        return self.config.should_expose is self.callback
+
+    def close(self):
+        if self.active:
+            del self.config.should_expose
+
+    def adapter(self, eid):
+        state = self.hass.states.get(eid)
+        if (
+            not self.active
+            or not state
+            or state.entity_id != eid
+            or state.domain not in ENTITY_ADAPTERS
+            or not permitted(self.hass, self.options, self.native, state)
+        ):
+            return None
+        entity = ENTITY_ADAPTERS[state.domain](self.hass, self.config, state)
+        if any(
+            self.config.locale in interface.supported_locales
+            for interface in entity.interfaces()
+        ):
+            return entity
+        return None
+
+    def allowed(self, entity_id: str) -> bool:
+        try:
+            return self.adapter(entity_id) is not None
+        except Exception:
+            self.error = "policy"
+            return False
