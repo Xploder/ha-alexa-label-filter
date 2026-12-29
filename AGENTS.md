@@ -1,1 +1,3 @@
 Use Python 3.14 and the existing checkout. Install Home Assistant 2026.12.3 and requirements-test.txt in a virtual environment. Run pytest with coverage, ruff check ., ruff format --check . and mypy custom_components. Test newer Core separately. Keep manual Alexa internals in compatibility.py. Verify deny-all without the integration, direct revocation, unload and proactive reporting after any hook change. Use isolated temporary HA directories and fake gateways only. Never commit credentials or contact production services during tests. No release without maintainer approval.
+
+Write all Markdown files and user guides in English. Keep the Home Assistant interface available in English and German.

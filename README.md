@@ -6,7 +6,7 @@ Control which registered Home Assistant entities your **manual Alexa Smart Home 
 
 ## Quick start
 
-1. Back up your Alexa configuration. For existing allowlists see [Migration and rollback (DE)](docs/MIGRATION.md) first.
+1. Back up your Alexa configuration. For existing allowlists see [Migration and rollback](docs/MIGRATION.md) first.
 2. Copy `custom_components/alexa_label_filter` to your config directory under `custom_components/`. Keep the existing manual skill configuration. For label-only access replace **only** its filter with the following exact deny-all rule.
 
 ```yaml
@@ -32,7 +32,7 @@ YAML modes also accept disjoint exclude_entities. Device inheritance and automat
 
 - Admin actions `refresh`, `list_exposed` and `sync` use the `alexa_label_filter` domain. Sync queues work only when enabled.
 - Diagnostic entities show policy health and count. Download integration diagnostics for compatibility, event availability and sync outcome. No entity list in Recorder attributes.
-- [Installation (DE)](docs/INSTALLATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility and measurements](docs/COMPATIBILITY.md)
+- [Installation](docs/INSTALLATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Compatibility and measurements](docs/COMPATIBILITY.md)
 
 ## Development
 

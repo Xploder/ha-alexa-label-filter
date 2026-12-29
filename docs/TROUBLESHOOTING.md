@@ -1,8 +1,35 @@
-# Fehlerdiagnose
+# Troubleshooting
 
-- **Integration fehlt** – Prüfe den Ordner unter /config/custom_components und starte Core neu. Leere den Browsercache bei veralteten Übersetzungen.
-- **Filterkonflikt** – Prüfe sofort die aktive native YAML. Der exakte Sperrfilter passt nur zu „Nur Label“. In YAML-Modi sind nur einzelne IDs mit getrennter Ausschlussliste erlaubt. Die Integration schreibt keine YAML.
-- **Manuelle Alexa-View fehlt** – Prüfe alexa.smart_home und Core-Version. Die Integration versucht eine erneute Einrichtung. Nach einem Core-Update zuerst den Sperrfilter sicherstellen. Bei einer inkompatiblen API verwende eine geprüfte Core-Version.
-- **Gerät fehlt** – Prüfe beide Labels, Gerätezuordnung, Sichtbarkeit, Registry-Eintrag, native Adapter und Locale. Starte alexa_label_filter.refresh und dann alexa_label_filter.list_exposed. Diagnosezähler werden verzögert aktualisiert. Der tatsächliche Befehl prüft die Registry direkt.
-- **Abgleich** – Lade die Integrationsdiagnose herunter. Bei unavailable prüfe vorhandene Event-Autorisierung, client_id, client_secret und regionale endpoint-Einstellung. Bei failed kontrolliere den Fehlercode. Bei protected prüfe die Änderungen vor jedem weiteren Schritt. Bei stale wiederhole den Abgleich. Bei aktiver Option startet alexa_label_filter.sync einen neuen Lauf. Bei deaktivierter Option nutze die Alexa-Gerätesuche. Die Suche entfernt nicht zwingend alte Geräte.
-- **Zugriff trotz Entzug** – Prüfe YAML-ODER, Geräte-Label, Gruppen, Skripte und parallele Cloud- oder Hersteller-Skills. Bei unerwartetem Zugriff sperre den manuellen Zugang und prüfe die Konfiguration. Gib keine Tokens oder vollständigen Request-Logs weiter.
+## The integration is missing
+
+Check that `/config/custom_components/alexa_label_filter/manifest.json` exists inside the container. Restart Home Assistant. If the interface still shows outdated text, clear the browser cache.
+
+## Home Assistant reports a filter conflict
+
+Check the active native Alexa YAML immediately. **Label only** requires the [exact deny-all filter](INSTALLATION.md). Both YAML modes require a nonempty `include_entities` list. An optional `exclude_entities` list must contain different IDs. The integration never edits YAML.
+
+## The manual Alexa view is unavailable
+
+Verify that `alexa.smart_home` is configured and check your [Core version](COMPATIBILITY.md). The integration retries setup. If this happens after an update, verify the deny-all fallback first. Return to a tested Core version if the internal API has changed.
+
+## A device is missing
+
+Check both labels, device assignment, visibility, entity registry membership, native Alexa support and locale. Run `alexa_label_filter.refresh`, then `alexa_label_filter.list_exposed`. The diagnostic count can lag behind registry changes. Each incoming command checks the registry directly.
+
+## Alexa updates are delayed or missing
+
+Download the integration diagnostics and check the sync status.
+
+| Status | What to check |
+| --- | --- |
+| `off` | Use manual Alexa discovery if automatic updates are disabled. |
+| `unavailable` | Check native event authorization, `client_id`, `client_secret` and the regional `endpoint`. |
+| `failed` | Review the error code and resolve the cause before retrying. |
+| `protected` | Check the selected labels and proposed removals before taking further action. |
+| `stale` | Retry once the registry changes have settled. |
+
+With automatic updates enabled, run `alexa_label_filter.sync` to queue another attempt. Manual discovery may leave old devices visible in Alexa.
+
+## A device still responds after label removal
+
+Check **YAML or label**, inherited device labels, groups, scripts and other connected skills such as Home Assistant Cloud or the manufacturer's skill. If access is unexpected, disable the manual access path while you investigate. Never share tokens or full request logs.
