@@ -1,9 +1,12 @@
 """All private Alexa coupling lives here."""
 
 import inspect
-from homeassistant.components.alexa import smart_home as sh, state_report as reports
+
+from homeassistant.components.alexa import smart_home as sh
+from homeassistant.components.alexa import state_report as reports
 from homeassistant.components.alexa.entities import ENTITY_ADAPTERS
 from homeassistant.helpers.entityfilter import EntityFilter
+
 from .exposure import permitted
 
 

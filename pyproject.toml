@@ -2,3 +2,12 @@
 asyncio_mode="auto"
 pythonpath=["."]
 asyncio_default_fixture_loop_scope="function"
+
+[tool.ruff]
+target-version = "py314"
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","ASYNC"]
+
+[tool.mypy]
+check_untyped_defs = true
+ignore_missing_imports = true

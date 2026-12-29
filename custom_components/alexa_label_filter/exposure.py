@@ -1,10 +1,8 @@
 """Live access policy. Never use cached grants."""
 
-from homeassistant.helpers import (
-    device_registry as dr,
-    entity_registry as er,
-    label_registry as lr,
-)
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 
 # Device inheritance is deliberately narrow; actuators with security implications
 # need explicit selection. Garage doors are covers.

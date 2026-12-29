@@ -1,9 +1,10 @@
 import pytest
 from homeassistant import bootstrap, config_entries, loader
-from homeassistant.core import HomeAssistant
-from homeassistant.components.http.server import HomeAssistantHTTP
 from homeassistant.components.alexa import SMART_HOME_SCHEMA, smart_home
-from homeassistant.helpers import label_registry as lr, entity_registry as er
+from homeassistant.components.http.server import HomeAssistantHTTP
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 
 
 @pytest.fixture

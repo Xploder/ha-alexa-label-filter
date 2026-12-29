@@ -3,7 +3,9 @@
 import probatio as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
-from homeassistant.helpers import selector as s, label_registry as lr
+from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers import selector as s
+
 from .const import DOMAIN
 from .exposure import labels_ready
 

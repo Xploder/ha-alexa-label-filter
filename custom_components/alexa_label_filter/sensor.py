@@ -1,4 +1,5 @@
 from homeassistant.components.sensor import SensorEntity
+
 from .entity import Diagnostic
 
 

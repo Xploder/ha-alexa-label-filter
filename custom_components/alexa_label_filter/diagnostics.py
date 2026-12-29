@@ -1,5 +1,6 @@
 from homeassistant.const import __version__
 from homeassistant.loader import async_get_loaded_integration
+
 from .const import DOMAIN
 
 

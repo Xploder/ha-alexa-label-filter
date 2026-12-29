@@ -1,5 +1,6 @@
 from homeassistant.components.alexa.smart_home import async_handle_message
 from homeassistant.helpers import entity_registry as er
+
 from custom_components.alexa_label_filter.compatibility import Hook, locate
 
 

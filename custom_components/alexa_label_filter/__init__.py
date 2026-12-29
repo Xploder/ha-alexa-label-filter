@@ -2,14 +2,13 @@
 
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
-from homeassistant.helpers import (
-    issue_registry as ir,
-    entity_registry as er,
-    device_registry as dr,
-    label_registry as lr,
-    start,
-)
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers import start
 from homeassistant.helpers.service import async_register_admin_service
+
 from .const import DOMAIN, PLATFORMS
 from .exposure import labels_ready
 
@@ -46,6 +45,8 @@ class Runtime:
 
     @callback
     def refresh(self, *args):
+        if self.timer:
+            self.timer.cancel()
         self.timer = None
         self.hook.error = None
         try:
@@ -104,6 +105,7 @@ async def async_setup_entry(hass, entry):
             from .sync import Sync
 
             runtime.sync = Sync(runtime)
+            entry.async_on_unload(runtime.sync.cancel)
         except Exception:
             runtime.sync = None
     for event in (

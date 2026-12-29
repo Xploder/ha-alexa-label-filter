@@ -1,5 +1,6 @@
-from custom_components.alexa_label_filter.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
+
+from custom_components.alexa_label_filter.const import DOMAIN
 
 
 async def test_flow(hass):
