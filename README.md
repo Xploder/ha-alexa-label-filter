@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels **without restarting Home Assistant**. Amazon’s device list may take longer to update.
 
-**Experimental 0.4.1.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.5.0.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, public API endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -43,6 +43,17 @@ alexa:
 | YAML and label | Nonempty include_entities | YAML access returns, **including unlabelled entries** |
 
 YAML modes also accept disjoint exclude_entities. Device inheritance and automatic reports are off by default. An exclusion label on the entity or its device always wins while active. Device inheritance can expose new entities automatically. Read [Security](docs/SECURITY.md) before enabling it.
+
+## Sidebar dashboard
+
+After restarting Home Assistant, open **Alexa Label Filter** in the sidebar or visit `/alexa-label-filter`. The panel appears for administrators when the integration is loaded and the Home Assistant frontend is available. It requires no dashboard YAML or extra card.
+
+- Select a summary count to see exposed entities, blocked entities, warnings or pending changes. Select it again to clear the filter. Warnings include duplicate Alexa names and missing aliases.
+- Filter by area or search by entity ID, Home Assistant name, Alexa name, alias or category. The entity area takes precedence over the device area.
+- Edit an exposed entity to choose a name source and display category. Select several exposed entities to assign one category while keeping their names. If a selected entity changes before saving, refresh and review the selection again.
+- Use the integration settings and labels to change access. The dashboard only edits discovery metadata.
+
+The panel refreshes every 30 seconds while visible, pausing during selection or editing. Manual refresh clears the selection. Pending changes include removals and are calculated from the current local snapshot. A sent status means the last accepted discovery data matches the local version. It cannot confirm what the Alexa app currently displays.
 
 ## Configuration menu
 

@@ -248,14 +248,10 @@ class Options(OptionsFlowWithReload):
         )
 
     def save_metadata(self, updated, options=None):
-        entry = self.config_entry
-        self.hass.config_entries.async_update_entry(
-            entry, data={**entry.data, "overrides": updated}
-        )
-        if options is not None and options != self.saved:
+        reload_pending = options is not None and options != self.saved
+        self.runtime.save_metadata(updated, reload_pending=reload_pending)
+        if reload_pending:
             return self.async_create_entry(title="", data=options)
-        self.runtime.hook.apply_metadata(updated)
-        self.runtime.changed()
         return self.main_menu("saved")
 
     def choices(self, include_saved=False, details=None):

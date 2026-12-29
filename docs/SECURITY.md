@@ -14,6 +14,8 @@ Explicit selection means an individual entity label or explicit YAML ID as permi
 
 ## Event delivery
 
+The sidebar serves a static JavaScript module containing no household data. Both dashboard WebSocket commands require administrator privileges. Each write rechecks exposure, registry identity and displayed metadata for the whole selection before saving. Dashboard edits cannot grant access or change labels.
+
 Automatic reporting is opt-in. The existing skill, Core token manager and configured regional gateway are reused. The integration logs no request bodies or tokens. Core and third-party debug logging are outside its control. Admin-only list_exposed returns identifiers. Restrict access to the sync buttons to trusted users. The integration entry stores UI names and categories by registry ID. Downloadable diagnostics omit those values. Store persists entity IDs and SHA-256 discovery digests per entry after HTTP success. Removal of the config entry removes this store.
 
 Registry changes debounce for five seconds by default. A single worker starts after Home Assistant has started and checks again when selected entities become available. It sends separate update and deletion batches of up to ten endpoints with at least 250 ms between requests, with a 15-second attempt timeout, up to three attempts and exponential delays of one second then two seconds. A 401 invalidates the native token. A 403 stops delivery. Rate limits and server errors retry. A numeric Retry-After header on HTTP 429 extends the delay. Authorization can change during delivery. An ambiguous timeout or crash after delivery may result in retransmission. An HTTP success acknowledges acceptance only.

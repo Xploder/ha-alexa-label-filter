@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased · 0.4.1.dev0
+## Unreleased · 0.5.0.dev0
+
+- Add an English and German admin dashboard with searchable entities, area filters, exposure reasons, warnings and local sync status.
+- Edit Alexa names and choose existing aliases or assign a display category to multiple exposed entities. Reject stale selections before saving.
 
 - Organize configuration tasks into five menus with English and German descriptions.
 - Return to the main menu after copying a backup, reviewing history or saving device changes.

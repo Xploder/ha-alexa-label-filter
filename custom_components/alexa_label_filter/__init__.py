@@ -1,5 +1,7 @@
 """Manual Alexa label filter."""
 
+import logging
+
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import CoreState, SupportsResponse, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
@@ -43,6 +45,15 @@ class Runtime:
         self.selected = set()
         self.healthy = False
         self.sync = None
+
+    @callback
+    def save_metadata(self, updated, *, reload_pending=False):
+        self.hass.config_entries.async_update_entry(
+            self.entry, data={**self.entry.data, "overrides": updated}
+        )
+        if not reload_pending:
+            self.hook.apply_metadata(updated)
+            self.changed()
 
     def orphaned(self):
         registry = er.async_get(self.hass)
@@ -237,6 +248,20 @@ async def async_setup_entry(hass, entry):
     runtime.refresh()
     if entry.options["diagnostics"]:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def setup_dashboard(hass):
+        if "frontend" not in hass.config.components or not hook.active:
+            return
+        try:
+            dashboard = await async_import_module(hass, f"{__package__}.dashboard")
+            await dashboard.async_register(hass, entry)
+        except Exception:
+            logging.getLogger(__name__).exception("Could not register Alexa dashboard")
+
+    if "frontend" in hass.config.components:
+        await setup_dashboard(hass)
+    else:
+        entry.async_on_unload(start.async_at_started(hass, setup_dashboard))
 
     async def handle(call):
         if call.service == "list_exposed":
