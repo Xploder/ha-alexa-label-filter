@@ -1,6 +1,7 @@
 """All private Alexa coupling lives here."""
 
 import inspect
+from annotationlib import Format
 
 from homeassistant.components.alexa import smart_home as sh
 from homeassistant.components.alexa import state_report as reports
@@ -40,6 +41,7 @@ class Hook:
         original = self.original = config.should_expose
         if (
             "should_expose" in vars(config)
+            or inspect.iscoroutinefunction(original)
             or original.__module__ != sh.__name__
             or original.__qualname__ != "AlexaConfig.should_expose"
             or original.__code__.co_filename != sh.__file__
@@ -53,7 +55,9 @@ class Hook:
             raise UnsafeFilter
         rules = {k: v for k, v in native.config.items() if v}
         if options["mode"] == "label":
-            if rules != {"exclude_entity_globs": ["*.*"]}:
+            if rules != {"exclude_entity_globs": ["*.*"]} or original(
+                "switch.alexa_label_filter_probe"
+            ):
                 raise UnsafeFilter
         elif (
             options["mode"] not in ("and", "or")
@@ -64,6 +68,11 @@ class Hook:
                 "exclude_entities",
             }
         ):
+            raise UnsafeFilter
+        elif set(rules["include_entities"]).intersection(
+            rules.get("exclude_entities", [])
+        ):
+            # Core prioritizes explicit includes on fallback.
             raise UnsafeFilter
         self.callback = self.allowed
         config.should_expose = self.callback
@@ -101,6 +110,14 @@ class Hook:
             self.error = "policy"
             return False
 
+    @staticmethod
+    def sender_ready(name):
+        sender = getattr(reports, name, None)
+        if not inspect.iscoroutinefunction(sender):
+            return False
+        inspect.signature(sender, annotation_format=Format.STRING).bind(None, None, [])
+        return True
+
     @property
     def events(self):
         try:
@@ -108,7 +125,7 @@ class Hook:
                 self.config.should_report_state
                 and self.config.endpoint
                 and all(
-                    callable(getattr(reports, name, None))
+                    self.sender_ready(name)
                     for name in (
                         "async_send_add_or_update_message",
                         "async_send_delete_message",
@@ -118,10 +135,10 @@ class Hook:
         except Exception:
             return False
 
-    async def send(self, eid, delete):
+    async def send(self, eid, delete, still_current):
         if not self.events or not await self.config.async_get_access_token():
             return 403
-        if not self.active or bool(self.adapter(eid)) == delete:
+        if not self.active or not still_current():
             return 409
         sender = (
             reports.async_send_delete_message

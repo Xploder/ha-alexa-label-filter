@@ -23,6 +23,7 @@ OPTIONS = {"label": "alexa", "mode": "label"}
     [
         {},
         {"include_domains": ["switch"]},
+        {"include_entities": [E], "exclude_entities": [E]},
         {"exclude_entity_globs": ["*"]},
         {"include_entities": [E], "exclude_domains": ["light"]},
     ],

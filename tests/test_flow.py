@@ -49,6 +49,7 @@ async def test_options(hass):
     assert entry.runtime_data.sync.status == "unavailable"
     assert await manager.async_unload(entry.entry_id)
     assert not hass.services.has_service(DOMAIN, "sync")
+    await manager.async_remove(entry.entry_id)
 
 
 async def test_migration(hass):

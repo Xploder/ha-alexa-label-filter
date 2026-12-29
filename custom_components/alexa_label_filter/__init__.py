@@ -153,3 +153,11 @@ async def async_unload_entry(hass, entry):
     for key in ("policy", "events"):
         issue(hass, key, False)
     return True
+
+
+async def async_remove_entry(hass, entry):
+    from homeassistant.helpers.storage import Store
+
+    await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    for key in ("policy", "events", "fallback", "incompatible"):
+        issue(hass, key, False)

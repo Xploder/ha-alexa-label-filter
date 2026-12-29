@@ -100,3 +100,26 @@ async def test_cancel(sync):
     await sync.stop()
     assert sync.task.cancelled()
     assert not sync.known
+
+
+async def test_revoke_during_auth(sync, hass):
+    async def revoke():
+        er.async_get(hass).async_update_entity("switch.desk", labels=set())
+        return "local"
+
+    sync.hook.config._auth.async_get_access_token.side_effect = revoke
+    await sync.run()
+    assert sync.status == "failed"
+    sync.post.assert_not_called()
+
+
+async def test_missing_auth(sync, hass):
+    from homeassistant.helpers import label_registry as lr
+
+    sync.hook.config._auth.async_get_access_token.return_value = None
+    await sync.run()
+    assert sync.error == "http_403"
+    lr.async_get(hass).async_delete("alexa")
+    await sync.run()
+    assert sync.status == "protected"
+    sync.post.assert_not_called()

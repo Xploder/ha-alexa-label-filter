@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
@@ -72,21 +73,28 @@ class Sync:
         return bool(
             self.hook.active
             and labels_ready(self.hass, self.hook.options)
-            and er.async_get(self.hass).async_get(eid)
+            and (entry := er.async_get(self.hass).async_get(eid))
+            and (
+                not entry.device_id
+                or dr.async_get(self.hass).async_get(entry.device_id)
+            )
             and state
             and state.state not in ("unknown", "unavailable")
             and not state.attributes.get("restored")
         )
 
     async def deliver(self, eid, digest):
+        def still_current():
+            return self.safe(eid) and self.signature(eid) == digest
+
         for attempt in range(3):
             if attempt:
                 await asyncio.sleep(2 ** (attempt - 1))
-            if not self.safe(eid) or self.signature(eid) != digest:
+            if not still_current():
                 return False
             try:
                 async with asyncio.timeout(15):
-                    status = await self.hook.send(eid, digest is None)
+                    status = await self.hook.send(eid, digest is None, still_current)
             except TimeoutError, OSError:
                 status = 503
             if 200 <= status < 300:
@@ -105,6 +113,9 @@ class Sync:
                 return
             if self.known is None:
                 self.known = await self.store.async_load() or {}
+            if not labels_ready(self.hass, self.hook.options) or not self.hook.active:
+                self.status = "protected"
+                return
             current = {}
             for eid in list(er.async_get(self.hass).entities):
                 if self.safe(eid) and (digest := self.signature(eid)):
