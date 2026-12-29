@@ -33,6 +33,9 @@ async def test_options(hass):
     ]
     await hass.async_block_till_done()
     flow = await manager.options.async_init(entry.entry_id)
+    flow = await manager.options.async_configure(
+        flow["flow_id"], {"next_step_id": "settings"}
+    )
     await manager.options.async_configure(
         flow["flow_id"], {"label": "alexa", "auto": True}
     )
@@ -74,7 +77,7 @@ async def test_migration(hass):
     for change in (True, False):
         flow = await manager.options.async_init(entry.entry_id)
         preview = await manager.options.async_configure(
-            flow["flow_id"], {**entry.options, "migrate": True}
+            flow["flow_id"], {"next_step_id": "migrate"}
         )
         assert preview["description_placeholders"]["add"] == "switch.desk"
         assert not reg.async_get("switch.desk").labels
@@ -149,6 +152,9 @@ alexa:
     assert native.should_expose("switch.desk")
     assert not ir.async_get(hass).async_get_issue(DOMAIN, "fallback")
     flow = await manager.options.async_init(entry.entry_id)
+    flow = await manager.options.async_configure(
+        flow["flow_id"], {"next_step_id": "settings"}
+    )
     result = await manager.options.async_configure(
         flow["flow_id"], {"label": "alexa", "mode": "label"}
     )
@@ -193,6 +199,9 @@ async def test_reopen_label_choices(hass):
         if name != "Alexa":
             registry.async_update("alexa", name=name)
         flow = await manager.options.async_init(entry.entry_id)
+        flow = await manager.options.async_configure(
+            flow["flow_id"], {"next_step_id": "settings"}
+        )
         fields = {
             field["name"]: field
             for field in probatio.to_field_list(
@@ -213,6 +222,9 @@ async def test_reopen_label_choices(hass):
 
     registry.async_delete(excluded.label_id)
     flow = await manager.options.async_init(entry.entry_id)
+    flow = await manager.options.async_configure(
+        flow["flow_id"], {"next_step_id": "settings"}
+    )
     result = await manager.options.async_configure(flow["flow_id"], values)
     assert result["errors"] == {"base": "invalid"}
     assert entry.options["exclude"] == excluded.label_id

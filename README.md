@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels without restarting Home Assistant. Amazon’s device list may take longer to update.
 
-**Experimental 0.3.0.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.3.0.dev1 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -46,11 +46,12 @@ YAML modes also accept disjoint exclude_entities. Device inheritance and automat
 
 ## Alexa names and display categories
 
-Open **Settings → Devices & services → Alexa Label Filter → Configure**. Select a task under **Manage Alexa devices** and press **OK**. Save filter setting changes separately.
+Open **Settings → Devices & services → Alexa Label Filter → Configure**. Choose a task directly from the menu. Use **Filter and sync settings** to change labels, access rules or automatic updates.
 
-- **Edit Alexa name and category** lets you select an entity, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Clear either field to inherit its YAML value or Core default. Reset clears both overrides.
-- **Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Confirm once to store them in the integration. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
-- **Review exposure and blocked entities** groups candidates by label, YAML and blocking reason. It shows the names and categories Home Assistant would send. The Alexa app may retain local customizations.
+- **Edit Alexa name and category** lists devices by Alexa name and entity ID. Select one, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Clear either field to inherit its YAML value or Core default. Reset clears both overrides.
+- **Set a category for multiple devices** lets you select several exposed entities, such as all your exterior blinds. Review the current and proposed category for each device before confirming. The change preserves individual names and exposure rules.
+- **Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Uncheck entries you want to skip, then confirm. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
+- **Review exposure and blocked entities** groups candidates by label, YAML and blocking reason. It shows the names and categories Home Assistant would send and flags duplicate names among exposed devices. Pick a device at the bottom of the overview to edit it. The Alexa app may retain local customizations.
 
 Editing an Alexa name leaves the Home Assistant entity ID and access rules intact. With automatic updates off, ask Alexa to discover devices after editing.
 

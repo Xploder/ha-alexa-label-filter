@@ -49,4 +49,4 @@ alexa:
 4. Assign the Alexa label to one low-risk entity. Under **Developer tools → Actions**, run `alexa_label_filter.list_exposed` and check that only the expected ID appears. Verify that `binary_sensor.alexa_label_filter_healthy` is on.
 5. Say “Alexa, discover devices.” Remove the label and run the action again. The entity should disappear from the list immediately. Amazon may still display a cached device.
 
-Use **Configure** to change options later. Automatic updates require native event authorization. Even with **Block multiple deletions** enabled, removing one label can delete a device from Alexa. Review [Security](SECURITY.md) before enabling updates.
+Use **Configure → Filter and sync settings** to change options later. If the integration could not load, **Configure** opens the settings form directly. Automatic updates require native event authorization. Even with **Block multiple deletions** enabled, removing one label can delete a device from Alexa. Review [Security](SECURITY.md) before enabling updates.

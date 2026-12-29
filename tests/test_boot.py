@@ -127,12 +127,17 @@ async def setup_editor(hass):
     return entry
 
 
+def import_labels(preview):
+    return " ".join(
+        item["label"]
+        for item in preview["data_schema"].schema["entities"].config["options"]
+    )
+
+
 async def manage(hass, entry, task):
     opts = hass.config_entries.options
     flow = await opts.async_init(entry.entry_id)
-    return await opts.async_configure(
-        flow["flow_id"], {**entry.options, "manage": task}
-    )
+    return await opts.async_configure(flow["flow_id"], {"next_step_id": task})
 
 
 async def test_edit_metadata(hass):
@@ -146,7 +151,7 @@ async def test_edit_metadata(hass):
     }
     entry = await setup_editor(hass)
     configure = hass.config_entries.options.async_configure
-    choose = await manage(hass, entry, "edit")
+    choose = await manage(hass, entry, "choose")
     flow = choose["flow_id"]
     result = await configure(flow, {"entity": "switch.desk"})
     assert result["step_id"] == "edit"
@@ -163,7 +168,7 @@ async def test_edit_metadata(hass):
     overview = await manage(hass, entry, "overview")
     assert "Mond" in overview["description_placeholders"]["label"]
     await configure(overview["flow_id"], {})
-    flow = (await manage(hass, entry, "edit"))["flow_id"]
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
     await configure(flow, {"entity": "switch.desk"})
     await configure(flow, {"reset": True})
     assert config.entity_config == yaml
@@ -180,13 +185,17 @@ async def test_import_metadata(hass):
     entry = await setup_editor(hass)
     configure = hass.config_entries.options.async_configure
     preview = await manage(hass, entry, "import_yaml")
-    assert "EXTERIOR_BLIND" in preview["description_placeholders"]["items"]
-    assert "Absent" not in preview["description_placeholders"]["items"]
+    assert "EXTERIOR_BLIND" in import_labels(preview)
+    assert "Absent" not in import_labels(preview)
     assert "light.missing" in preview["description_placeholders"]["skipped"]
     yaml["switch.desk"]["name"] = "Sonne"
-    assert (await configure(preview["flow_id"], {"confirm": True}))["type"] == "abort"
+    assert (
+        await configure(
+            preview["flow_id"], {"entities": ["switch.desk"], "confirm": True}
+        )
+    )["type"] == "abort"
     preview = await manage(hass, entry, "import_yaml")
-    await configure(preview["flow_id"], {"confirm": True})
+    await configure(preview["flow_id"], {"entities": ["switch.desk"], "confirm": True})
     assert (await manage(hass, entry, "import_yaml"))["reason"] == "no_import"
     assert await hass.config_entries.async_unload(entry.entry_id)
     config._config["entity_config"] = {}
@@ -278,17 +287,122 @@ async def test_import_only_unset_fields(hass):
     }
     entry = await setup_editor(hass)
     configure = hass.config_entries.options.async_configure
-    flow = (await manage(hass, entry, "edit"))["flow_id"]
+    flow = (await manage(hass, entry, "choose"))["flow_id"]
     await configure(flow, {"entity": "switch.desk"})
     await configure(flow, {"name": "New"})
     preview = await manage(hass, entry, "import_yaml")
-    items = preview["description_placeholders"]["items"]
+    items = import_labels(preview)
     assert "Old" not in items and "SWITCH" in items
-    await configure(preview["flow_id"], {"confirm": True})
+    await configure(preview["flow_id"], {"entities": ["switch.desk"], "confirm": True})
     uid = er.async_get(hass).async_get("switch.desk").id
     assert entry.data["overrides"][uid] == {
         "name": "New",
         "display_categories": "SWITCH",
     }
     assert config.entity_config["switch.desk"]["description"] == "Office"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+def second_device(hass):
+    reg = er.async_get(hass)
+    reg.async_get_or_create("switch", "demo", "second", suggested_object_id="second")
+    reg.async_update_entity("switch.second", labels={"alexa"})
+    hass.states.async_set("switch.second", "on")
+    return reg
+
+
+async def test_bulk_preview_and_revoke(hass):
+    reg = second_device(hass)
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    overview = await manage(hass, entry, "overview")
+    assert overview["description_placeholders"]["exposed"] == "2"
+    flow = overview["flow_id"]
+    result = await configure(flow, {"entity": "switch.desk"})
+    assert result["step_id"] == "edit"
+    await configure(flow, {"name": "Study"})
+    before = entry.data
+    selection = {
+        "entities": ["switch.desk", "switch.second"],
+        "display_categories": "LIGHT",
+    }
+    for revoke in (True, False):
+        flow = (await manage(hass, entry, "bulk"))["flow_id"]
+        if revoke:
+            error = await configure(flow, {**selection, "entities": []})
+            assert error["errors"] == {"entities": "select_one"}
+        preview = await configure(flow, selection)
+        assert preview["step_id"] == "bulk_confirm"
+        assert preview["description_placeholders"]["count"] == "2"
+        assert "Study" in preview["description_placeholders"]["items"]
+        assert entry.data == before
+        if revoke:
+            reg.async_update_entity("switch.second", labels=set())
+        result = await configure(flow, {"confirm": True})
+        if revoke:
+            assert result["reason"] == "changed"
+            assert entry.data == before
+            reg.async_update_entity("switch.second", labels={"alexa"})
+        else:
+            assert result["type"] == "create_entry"
+    endpoints = (await request(hass))["endpoints"]
+    assert len(endpoints) == 2
+    assert all(e["displayCategories"] == ["LIGHT"] for e in endpoints)
+    assert any(e["friendlyName"] == "Study" for e in endpoints)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_selective_import(hass):
+    import probatio
+    from homeassistant.helpers import config_validation as cv
+
+    reg = second_device(hass)
+    config = locate(hass)
+    config._config["entity_config"] = {
+        "switch.desk": {"name": "Study"},
+        "switch.second": {"name": "Other"},
+    }
+    entry = await setup_editor(hass)
+    opts = hass.config_entries.options
+    preview = await manage(hass, entry, "import_yaml")
+    field = probatio.to_field_list(
+        preview["data_schema"], custom_serializer=cv.custom_serializer
+    )[0]
+    assert field["description"]["suggested_value"] == ["switch.desk", "switch.second"]
+    assert field["selector"]["select"]["multiple"]
+    result = await opts.async_configure(
+        preview["flow_id"], {"entities": [], "confirm": True}
+    )
+    assert result["reason"] == "empty_selection"
+    assert not entry.data
+    preview = await manage(hass, entry, "import_yaml")
+    await opts.async_configure(
+        preview["flow_id"], {"entities": ["switch.desk"], "confirm": True}
+    )
+    assert entry.data["overrides"] == {
+        reg.async_get("switch.desk").id: {"name": "Study"}
+    }
+    preview = await manage(hass, entry, "import_yaml")
+    assert "Other" in import_labels(preview)
+    assert "Study" not in import_labels(preview)
+    opts.async_abort(preview["flow_id"])
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_duplicate_names_only_for_exposed_devices(hass):
+    reg = second_device(hass)
+    locate(hass)._config["entity_config"] = {
+        "switch.desk": {"name": "Office light"},
+        "switch.second": {"name": "Office  LIGHT"},
+    }
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    overview = await manage(hass, entry, "overview")
+    duplicates = overview["description_placeholders"]["duplicates"]
+    assert "switch.desk" in duplicates and "switch.second" in duplicates
+    await configure(overview["flow_id"], {})
+    reg.async_update_entity("switch.second", labels=set())
+    overview = await manage(hass, entry, "overview")
+    assert overview["description_placeholders"]["duplicates"] == "—"
+    await configure(overview["flow_id"], {})
     await hass.config_entries.async_unload(entry.entry_id)

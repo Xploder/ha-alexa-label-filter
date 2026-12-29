@@ -35,22 +35,14 @@
     "step": {
       "init": {
         "title": "Alexa Label Filter",
-        "description": "Nur Label erfordert den exakten Sperrfilter *.*. YAML-Modi benötigen include_entities und stellen diese Freigaben beim Entladen wieder her. Geräte-Labels können mehrere Entitäten freigeben. Automatische Synchronisierung kann Geräte bei Alexa löschen.",
-        "data": {
-          "label": "Freigabe-Label",
-          "exclude": "Ausschluss-Label",
-          "mode": "Modus",
-          "devices": "Geräte-Labels einbeziehen",
-          "auto": "Alexa automatisch synchronisieren",
-          "delay": "Verzögerung",
-          "protect": "Mehrfachlöschungen sperren",
-          "diagnostics": "Diagnoseentitäten",
+        "menu_options": {
+          "import_yaml": "Namen und Kategorien aus YAML übernehmen",
+          "overview": "Freigaben und gesperrte Entitäten prüfen",
+          "deletions": "Blockierte Löschungen prüfen",
+          "choose": "Alexa-Namen und Kategorie bearbeiten",
+          "settings": "Filter und Synchronisierung",
           "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)",
-          "manage": "Alexa-Geräte verwalten"
-        },
-        "data_description": {
-          "migrate": "Zeigt, welche Entitäten aus include_entities das Freigabe-Label erhalten würden. Erst nach deiner Bestätigung werden Labels hinzugefügt. Lass die anderen Optionen unverändert und die automatische Synchronisierung ausgeschaltet.",
-          "manage": "Hier kannst du auch Namen und Kategorien aus YAML übernehmen. Aufgabe auswählen und OK drücken. Änderungen an den Einstellungen unten bitte separat speichern."
+          "bulk": "Kategorie für mehrere Geräte festlegen"
         }
       },
       "confirm": {
@@ -77,9 +69,10 @@
       },
       "import_yaml": {
         "title": "YAML-Übernahme prüfen",
-        "description": "Diese Werte aus entity_config übernehmen. Bestehende UI-Werte, YAML-Dateien und Freigaben bleiben unverändert.\n\n{items}\n\nOhne Registereintrag übersprungen · {skipped}",
+        "description": "Prüfe {count} Einträge aus entity_config. Entferne das Häkchen bei Einträgen, die du überspringen möchtest. Ein Strich steht für ein unverändertes Feld. Bestehende UI-Werte, YAML-Dateien und Freigaben bleiben erhalten.\n\nFehlende Registereinträge · {skipped}",
         "data": {
-          "confirm": "Diese Werte übernehmen"
+          "entities": "Entität · Name · Kategorie",
+          "confirm": "Ausgewählte Werte übernehmen"
         }
       },
       "deletions": {
@@ -91,7 +84,39 @@
       },
       "overview": {
         "title": "Alexa-Freigaben",
-        "description": "**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}"
+        "description": "Freigegeben · {exposed} von {total} Entitäten\n\n**Doppelte Alexa-Namen**\n\n{duplicates}\n\n**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}",
+        "data": {
+          "entity": "Gerät bearbeiten (optional)"
+        }
+      },
+      "settings": {
+        "title": "Filter und Synchronisierung",
+        "description": "Nur Label erfordert den exakten Sperrfilter *.*. YAML-Modi benötigen include_entities und stellen diese Freigaben beim Entladen wieder her. Geräte-Labels können mehrere Entitäten freigeben. Automatische Synchronisierung kann Geräte bei Alexa löschen.",
+        "data": {
+          "label": "Freigabe-Label",
+          "exclude": "Ausschluss-Label",
+          "mode": "Modus",
+          "devices": "Geräte-Labels einbeziehen",
+          "auto": "Alexa automatisch synchronisieren",
+          "delay": "Verzögerung",
+          "protect": "Mehrfachlöschungen sperren",
+          "diagnostics": "Diagnoseentitäten"
+        }
+      },
+      "bulk": {
+        "title": "Kategorie für mehrere Geräte festlegen",
+        "description": "Wähle freigegebene Entitäten und eine Anzeigekategorie. Im nächsten Schritt kannst du die Änderungen prüfen.",
+        "data": {
+          "entities": "Entitäten",
+          "display_categories": "Alexa-Anzeigekategorie"
+        }
+      },
+      "bulk_confirm": {
+        "title": "Kategorieänderungen prüfen",
+        "description": "Die Kategorie wird für {count} Entitäten ersetzt. Namen und Freigaben bleiben unverändert.\n\n{items}",
+        "data": {
+          "confirm": "Kategorie für alle ausgewählten Entitäten übernehmen"
+        }
       }
     },
     "error": {
@@ -103,12 +128,15 @@
       "unsupported_rules": "YAML-Modi erlauben nur include_entities und optional exclude_entities. Prüfe die Freigaben, entferne Domain- und Glob-Regeln und starte Home Assistant neu.",
       "overlap": "Eine Entität steht in include_entities und exclude_entities. Bereinige die Überschneidung und starte Home Assistant neu.",
       "invalid_mode": "Wähle einen gültigen Freigabemodus.",
-      "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt."
+      "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt.",
+      "select_one": "Wähle mindestens eine Entität aus."
     },
     "abort": {
       "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut.",
       "empty": "Für diese Aufgabe gibt es keine passenden Einträge.",
-      "no_import": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}"
+      "no_import": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}",
+      "disable_auto": "Schalte vor der Label-Zuweisung unter „Filter und Synchronisierung“ die automatische Synchronisierung aus.",
+      "empty_selection": "Keine Entitäten ausgewählt. Es wurden keine Werte übernommen."
     }
   },
   "selector": {
@@ -117,14 +145,6 @@
         "label": "Nur Label",
         "or": "YAML oder Label",
         "and": "YAML und Label"
-      }
-    },
-    "manage": {
-      "options": {
-        "edit": "Alexa-Namen und Kategorie bearbeiten",
-        "import_yaml": "Namen und Kategorien aus YAML übernehmen",
-        "overview": "Freigaben und gesperrte Entitäten prüfen",
-        "deletions": "Blockierte Löschungen prüfen"
       }
     }
   },

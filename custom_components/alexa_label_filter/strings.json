@@ -35,22 +35,14 @@
     "step": {
       "init": {
         "title": "Alexa Label Filter",
-        "description": "Label only requires the exact *.* deny filter. YAML modes require include_entities and restore those grants when unloaded. Device labels can expose multiple entities. Automatic sync may delete endpoints.",
-        "data": {
-          "label": "Exposure label",
-          "exclude": "Exclusion label",
-          "mode": "Mode",
-          "devices": "Include device labels",
-          "auto": "Send automatic Alexa updates",
-          "delay": "Delay",
-          "protect": "Block multiple deletions",
-          "diagnostics": "Diagnostic entities",
+        "menu_options": {
+          "import_yaml": "Import names and categories from YAML",
+          "overview": "Review exposure and blocked entities",
+          "deletions": "Review blocked deletions",
+          "choose": "Edit Alexa name and category",
+          "settings": "Filter and sync settings",
           "migrate": "Assign the exposure label to YAML entities (preview)",
-          "manage": "Manage Alexa devices"
-        },
-        "data_description": {
-          "migrate": "Review which entities in include_entities would receive the exposure label. Labels are added only after you confirm. Leave other settings unchanged and automatic updates off.",
-          "manage": "You can also import names and categories from YAML here. Select a task and press OK. Save changes to the settings below separately."
+          "bulk": "Set a category for multiple devices"
         }
       },
       "confirm": {
@@ -77,9 +69,10 @@
       },
       "import_yaml": {
         "title": "Review YAML import",
-        "description": "Copy the following fields from entity_config. Existing UI values, YAML files and access stay unchanged.\n\n{items}\n\nSkipped because no registry entry exists · {skipped}",
+        "description": "Review {count} entries from entity_config. Uncheck any you want to skip. A dash means the field will stay unchanged. Existing UI values, YAML files and access are preserved.\n\nMissing registry entries · {skipped}",
         "data": {
-          "confirm": "Copy these values"
+          "entities": "Entity · name · category",
+          "confirm": "Import selected values"
         }
       },
       "deletions": {
@@ -91,7 +84,39 @@
       },
       "overview": {
         "title": "Alexa exposure",
-        "description": "**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}"
+        "description": "Exposed · {exposed} of {total} candidates\n\n**Duplicate Alexa names**\n\n{duplicates}\n\n**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}",
+        "data": {
+          "entity": "Edit a device (optional)"
+        }
+      },
+      "settings": {
+        "title": "Filter and sync settings",
+        "description": "Label only requires the exact *.* deny filter. YAML modes require include_entities and restore those grants when unloaded. Device labels can expose multiple entities. Automatic sync may delete endpoints.",
+        "data": {
+          "label": "Exposure label",
+          "exclude": "Exclusion label",
+          "mode": "Mode",
+          "devices": "Include device labels",
+          "auto": "Send automatic Alexa updates",
+          "delay": "Delay",
+          "protect": "Block multiple deletions",
+          "diagnostics": "Diagnostic entities"
+        }
+      },
+      "bulk": {
+        "title": "Set a category for multiple devices",
+        "description": "Select exposed entities and a display category. Review the changes on the next screen.",
+        "data": {
+          "entities": "Entities",
+          "display_categories": "Alexa display category"
+        }
+      },
+      "bulk_confirm": {
+        "title": "Review category changes",
+        "description": "This replaces the category for {count} entities. Names and access stay unchanged.\n\n{items}",
+        "data": {
+          "confirm": "Apply category to all selected entities"
+        }
       }
     },
     "error": {
@@ -103,12 +128,15 @@
       "unsupported_rules": "YAML modes allow only include_entities and optional exclude_entities. Remove domain and glob rules after reviewing access, then restart Home Assistant.",
       "overlap": "An entity occurs in both include_entities and exclude_entities. Resolve the overlap and restart Home Assistant.",
       "invalid_mode": "Select a valid exposure mode.",
-      "bad_name": "Use 1–128 printable characters supported by Alexa."
+      "bad_name": "Use 1–128 printable characters supported by Alexa.",
+      "select_one": "Choose at least one entity."
     },
     "abort": {
       "changed": "Cancelled. Review settings and preview again.",
       "empty": "No matching entries for this task.",
-      "no_import": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}"
+      "no_import": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}",
+      "disable_auto": "Turn off automatic updates in Filter and sync settings before assigning labels.",
+      "empty_selection": "No entities selected. No values were imported."
     }
   },
   "selector": {
@@ -117,14 +145,6 @@
         "label": "Label only",
         "or": "YAML or label",
         "and": "YAML and label"
-      }
-    },
-    "manage": {
-      "options": {
-        "edit": "Edit Alexa name and category",
-        "import_yaml": "Import names and categories from YAML",
-        "overview": "Review exposure and blocked entities",
-        "deletions": "Review blocked deletions"
       }
     }
   },

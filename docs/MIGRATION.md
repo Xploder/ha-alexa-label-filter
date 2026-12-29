@@ -9,9 +9,9 @@ Back up your YAML and record the exposed entity IDs, Alexa groups and routines. 
 This import works in every filter mode, including **Label only**. The separate label assignment wizard reads `filter.include_entities`. You do not need to restore that list to copy names.
 
 1. Keep the existing `alexa.smart_home.entity_config` section in place. If you have just edited YAML, validate the configuration and restart Home Assistant to load it.
-2. Open **Settings → Devices & services → Alexa Label Filter → Configure**. Under **Manage Alexa devices**, choose **Import names and categories from YAML** and press **OK**.
-3. Check each entity ID, name and display category. A dash means that field will not be copied. The preview skips missing registry entries and protects existing UI values field by field. It includes registered entities even if they are currently blocked.
-4. Select **Copy these values** and confirm. If the proposed changes have changed, open the preview again. No labels or YAML files are edited.
+2. Open **Settings → Devices & services → Alexa Label Filter → Configure**. Choose **Import names and categories from YAML**.
+3. Review the preselected entries and uncheck any devices you want to skip. You can import skipped devices later. A dash means that field will not be copied. The preview skips missing registry entries and protects existing UI values field by field. It includes registered entities even if they are currently blocked.
+4. Select **Import selected values** and confirm. If the proposed changes have changed, open the preview again. No labels or YAML files are edited.
 5. Check **Review exposure and blocked entities** and use **Edit Alexa name and category** to verify individual values. You can leave the YAML in place as a fallback. UI overrides take precedence while the integration is active.
 6. If you want to remove duplicate YAML, remove only verified `name` and `display_categories` fields and any resulting empty entries. Keep descriptions, other settings and skipped entries. Validate and restart before checking discovery again.
 
@@ -62,7 +62,7 @@ filter:
 
 ### 3. Switch to Label only
 
-Replace the YAML filter with the [deny-all rule](INSTALLATION.md) and restart Core. The previous mode will report a filter conflict. Open **Configure**, select **Label only** and reload the entry if necessary. If **Configure** is unavailable, keep the deny-all filter in place, remove the entry and add it again with the same labels.
+Replace the YAML filter with the [deny-all rule](INSTALLATION.md) and restart Core. The previous mode will report a filter conflict. Open **Configure**, choose **Filter and sync settings** if the menu appears, select **Label only** and reload the entry if necessary. If **Configure** is unavailable, keep the deny-all filter in place. Back up your UI overrides before removing an entry. Removing the entry deletes those overrides.
 
 Compare the exposed IDs again, then run Alexa discovery. Stable IDs help preserve device associations, but Amazon may still change routines. Avoid deleting existing devices preemptively.
 

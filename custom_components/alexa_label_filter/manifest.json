@@ -9,5 +9,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Xploder/ha-alexa-label-filter/issues",
   "single_config_entry": true,
-  "version": "0.3.0.dev0"
+  "version": "0.3.0.dev1"
 }

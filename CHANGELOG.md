@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.3.0.dev1
+
+- Separate device tasks from filter settings in the Home Assistant options menu.
+- Preview a shared display category for multiple devices and select which YAML entries to import.
+- Identify duplicate Alexa names across exposed devices and open the editor directly from the overview.
+
 ### 0.3.0 scope
 
 - Batch and pace native gateway requests, honor numeric retry delays and reconcile returning devices after startup.
