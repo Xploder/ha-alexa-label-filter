@@ -76,6 +76,9 @@ async def test_migration(hass):
     reg = er.async_get(hass)
     for change in (True, False):
         flow = await manager.options.async_init(entry.entry_id)
+        await manager.options.async_configure(
+            flow["flow_id"], {"next_step_id": "transfer"}
+        )
         preview = await manager.options.async_configure(
             flow["flow_id"], {"next_step_id": "migrate"}
         )
@@ -87,7 +90,7 @@ async def test_migration(hass):
             flow["flow_id"], {"confirm": True}
         )
         if change:
-            assert result["type"] == "abort"
+            assert result["step_id"] == "changed"
             hass.states.async_set("switch.desk", "off")
     assert "alexa" in reg.async_get("switch.desk").labels
     await manager.async_unload(entry.entry_id)

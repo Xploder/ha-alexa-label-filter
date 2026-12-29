@@ -18,7 +18,7 @@ Check both labels, device assignment, visibility, entity registry membership, na
 
 ## Alexa updates are delayed or missing
 
-Open **Configure → Sync history** when automatic updates are enabled. Review the most recent result and the error guide below the entries. Download integration diagnostics before reloading if you need to keep the last 20 results.
+Open **Configure → Diagnostics and cleanup → Sync history** when automatic updates are enabled. Review the most recent result and the error guide below the entries. Download integration diagnostics before reloading if you need to keep the last 20 results.
 
 | Status | What to check |
 | --- | --- |

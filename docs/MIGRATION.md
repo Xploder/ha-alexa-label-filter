@@ -9,7 +9,7 @@ Back up your YAML and record the exposed entity IDs, Alexa groups and routines. 
 This optional wizard changes Home Assistant's shared entity registry. The normal name editor only changes the manual Alexa skill. Choose the editor if other assistants should keep their current first alias.
 
 1. Make a full Home Assistant backup. The integration JSON backup saves the source preference and selected alias, but cannot restore the shared alias list. Version 0.4 accepts older version 1 backups and exports version 2.
-2. Open **Configure → Use existing Alexa names as Home Assistant aliases**. The wizard lists registered entities with a UI or YAML name, including devices currently blocked from Alexa. A UI name takes priority over YAML.
+2. Open **Configure → Import and migrate → Use Alexa names as shared aliases**. The wizard lists registered entities with a UI or YAML name, including devices currently blocked from Alexa. A UI name takes priority over YAML.
 3. Review the current and proposed first alias for each entity. Select only the entries you want to migrate and confirm. If the preview has changed, open it again.
 4. An existing matching alias moves to the front. Other aliases retain their relative order, including the dynamic default when present. The integration removes the selected UI name and follows the first alias even if a YAML name remains. Categories, label assignments and YAML files stay unchanged.
 5. Check the exposure overview and test discovery. If interrupted, inspect the shared aliases before retrying. To undo, restore the previous alias order in each entity's voice assistant settings and restore the previous name source or integration backup.
@@ -19,10 +19,10 @@ This optional wizard changes Home Assistant's shared entity registry. The normal
 This import works in every filter mode, including **Label only**. The separate label assignment wizard reads `filter.include_entities`. You do not need to restore that list to copy names.
 
 1. Keep the existing `alexa.smart_home.entity_config` section in place. If you have just edited YAML, validate the configuration and restart Home Assistant to load it.
-2. Open **Settings → Devices & services → Alexa Label Filter → Configure**. Choose **Import names and categories from YAML**.
+2. Open **Settings → Devices & services → Alexa Label Filter → Configure → Import and migrate**. Choose **Import names and categories from YAML**.
 3. Review the preselected entries and uncheck any devices you want to skip. You can import skipped devices later. A dash means that field will not be copied. The preview skips missing registry entries and protects existing UI values field by field. It includes registered entities even if they are currently blocked.
 4. Select **Import selected values** and confirm. If the proposed changes have changed, open the preview again. No labels or YAML files are edited.
-5. Check **Review exposure and blocked entities** and use **Edit Alexa name and category** to verify individual values. You can leave the YAML in place as a fallback. UI overrides take precedence while the integration is active.
+5. Under **Devices and exposure**, check **Review exposure and blocked entities** and use **Edit Alexa name and category** to verify individual values. You can leave the YAML in place as a fallback. UI overrides take precedence while the integration is active.
 6. If you want to remove duplicate YAML, remove only verified `name` and `display_categories` fields and any resulting empty entries. Keep descriptions, other settings and skipped entries. Validate and restart before checking discovery again.
 
 Overrides are stored with the integration entry. Removing the integration removes them. Resetting an override uses the currently loaded YAML or the Core default. Renaming a Home Assistant entity ID retains its overrides through the registry but can break Alexa routines. Check old devices in Alexa manually.
@@ -65,7 +65,7 @@ filter:
 ### 2. Review and apply labels
 
 1. Install the integration, restart Home Assistant and select **YAML or label** with a new, empty label. Run `alexa_label_filter.list_exposed`. In this mode, removing a label leaves YAML-listed entities accessible.
-2. Open **Configure** again. Leave all settings unchanged, keep automatic updates off and select **Assign the exposure label to YAML entities (preview)**.
+2. Keep automatic updates off. Open **Configure → Import and migrate → Assign labels from the YAML list**.
 3. Compare the YAML list, proposed label assignments and projected access in **Label only** mode. Save the preview for rollback. The assistant adds labels only to registered YAML entities that currently qualify for exposure. Review hidden, excluded and unsupported entries separately.
 4. Select **Apply labels now** to confirm. The assistant preserves other labels. If the operation is interrupted, check for partially applied changes before retrying.
 5. Optionally select **YAML and label** to check which entities meet both conditions.

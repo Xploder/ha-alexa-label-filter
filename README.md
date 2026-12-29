@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels **without restarting Home Assistant**. Amazon’s device list may take longer to update.
 
-**Experimental 0.4.0 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.4.1.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -44,13 +44,27 @@ alexa:
 
 YAML modes also accept disjoint exclude_entities. Device inheritance and automatic reports are off by default. An exclusion label on the entity or its device always wins while active. Device inheritance can expose new entities automatically. Read [Security](docs/SECURITY.md) before enabling it.
 
-## Alexa names and display categories
+## Configuration menu
 
-Open **Settings → Devices & services → Alexa Label Filter → Configure**. Choose a task directly from the menu. Use **Filter and sync settings** to change labels, access rules or automatic updates.
+Open **Settings → Devices & services → Alexa Label Filter → Configure**.
+
+| Menu | What you can do |
+| --- | --- |
+| Devices and exposure | Check access, change a name or assign a category to several devices. |
+| Filter and sync settings | Choose labels, access rules, automatic updates and deletion protection. |
+| Import and migrate | Copy YAML metadata, assign labels or move Alexa names into shared aliases. |
+| Backup and restore | Copy your settings as JSON or preview a restore. |
+| Diagnostics and cleanup | Review sync history, blocked deletions and settings for removed devices. |
+
+Select **Main menu** to return from a submenu, backup or sync history. On selection screens, leave the fields blank and continue. On previews, leave confirmation off. When editing a device or settings, select **Return to main menu without saving** and continue to discard the current edits.
+
+Saved device changes take effect immediately. You can continue with another task in the same dialog. Saving changed integration options, including through a restore, reloads the integration and closes the dialog.
+
+## Alexa names and display categories
 
 - **Edit Alexa name and category** lists devices by Alexa name and entity ID. Select one, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Select the Alexa-only source to type a custom name. Clear the category to inherit its YAML value or Core default. Reset clears both overrides.
 - **Set a category for multiple devices** lets you select several exposed entities, such as all your exterior blinds. Review the current and proposed category for each device before confirming. The change preserves individual names and exposure rules.
-- **Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Uncheck entries you want to skip, then confirm. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
+- **Import and migrate → Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Uncheck entries you want to skip, then confirm. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
 - **Review exposure and blocked entities** groups candidates by label, YAML and blocking reason. It shows the names and categories Home Assistant would send and flags duplicate names among exposed devices. Pick a device at the bottom of the overview to edit it. The Alexa app may retain local customizations.
 
 Editing an Alexa name leaves the Home Assistant entity ID and access rules intact. With automatic updates off, ask Alexa to discover devices after editing.
@@ -59,7 +73,7 @@ Editing an Alexa name leaves the Home Assistant entity ID and access rules intac
 
 Without an explicit UI or YAML name, Alexa follows the first Home Assistant alias. If you have enabled the default entity name, that name can occupy the first position. Existing UI and YAML names keep their precedence on upgrade. Alexa receives one discovery name per device.
 
-Open **Configure → Edit Alexa name and category** and select a name source.
+Open **Configure → Devices and exposure → Edit Alexa name and category** and select a name source.
 
 | Source | Behavior |
 | --- | --- |
@@ -74,8 +88,8 @@ The overview shows the source beside each exposed name. **HA 2** means the secon
 
 ## Back up and restore settings
 
-1. Open **Configure → Back up settings** and copy the entire text into a private UTF-8 JSON file. The editor displays a copy. Editing it does not change settings.
-2. On the same Home Assistant instance, open **Configure → Restore settings** and paste the JSON. Check the filter, selected labels, device inheritance, automatic updates, deletion protection, diagnostic options and individual device values.
+1. Open **Configure → Backup and restore → Back up settings** and copy the entire text into a private UTF-8 JSON file. The editor displays a copy. Editing it does not change settings.
+2. On the same Home Assistant instance, open **Configure → Backup and restore → Restore settings** and paste the JSON. Check the filter, selected labels, device inheritance, automatic updates, deletion protection, diagnostic options and individual device values.
 3. Review new and revoked access under the current label assignments. A question mark marks a missing registry entry. **Replace settings now** replaces all integration options and UI overrides, including clearing overrides absent from the backup. If the preview changes before confirmation, start again.
 
 Use a full Home Assistant backup for recovery of YAML, Alexa authorization, entity and device registries, or label assignments. The JSON contains registry IDs, UI names and categories and uses the existing registry identities. Keep the file private. The integration must be loaded to use this menu. See [backup limits](docs/SECURITY.md#settings-backups).

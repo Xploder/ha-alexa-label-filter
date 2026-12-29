@@ -46,6 +46,11 @@ def form(flow, step, values, error=None):
 
     schema = vol.Schema(
         {
+            **(
+                {vol.Optional("back", default=False): s.BooleanSelector()}
+                if step == "settings" and getattr(flow, "runtime", None)
+                else {}
+            ),
             vol.Required("label"): label_field("label"),
             vol.Optional("exclude"): label_field("exclude"),
             vol.Required("mode", default="label"): s.SelectSelector(
@@ -116,24 +121,69 @@ class Options(OptionsFlowWithReload):
         if not runtime or not runtime.hook.active:
             return await self.async_step_settings()
         self.runtime = runtime
+        return self.main_menu()
+
+    # Core requires a handler even for menus whose choices route directly to other steps.
+    async_step_saved = async_step_init
+    async_step_changed = async_step_init
+    async_step_empty = async_step_init
+    async_step_empty_selection = async_step_init
+    async_step_no_import = async_step_init
+    async_step_disable_auto = async_step_init
+
+    def main_menu(self, step="init"):
+        """Refresh the snapshot after each operation in the same options flow."""
         self.overrides = dict(self.config_entry.data.get("overrides", {}))
         self.saved = dict(self.config_entry.options)
-        tasks = ["choose", "bulk", "overview", "import_yaml", "migrate_aliases"]
+        return self.async_show_menu(
+            step_id=step,
+            menu_options=["devices", "settings", "transfer", "backups", "maintenance"],
+        )
+
+    def notice(self, reason, description_placeholders=None):
+        return self.async_show_menu(
+            step_id=reason,
+            menu_options=["init"],
+            description_placeholders=description_placeholders,
+        )
+
+    async def async_step_devices(self, user_input=None):
+        return self.async_show_menu(
+            step_id="devices", menu_options=["overview", "choose", "bulk", "init"]
+        )
+
+    async def async_step_transfer(self, user_input=None):
+        items = ["import_yaml", "migrate_aliases"]
         if self.saved["mode"] == "or":
-            tasks.append("migrate")
-        if self.runtime.sync:
-            tasks.extend(["history", "deletions"])
-        tasks.extend(["backup", "restore", "orphans"])
-        tasks.append("settings")
-        return self.async_show_menu(step_id="init", menu_options=tasks)
+            items.append("migrate")
+        return self.async_show_menu(step_id="transfer", menu_options=[*items, "init"])
+
+    async def async_step_backups(self, user_input=None):
+        return self.async_show_menu(
+            step_id="backups", menu_options=["backup", "restore", "init"]
+        )
+
+    async def async_step_maintenance(self, user_input=None):
+        items = ["history", "deletions"] if self.runtime.sync else []
+        return self.async_show_menu(
+            step_id="maintenance", menu_options=[*items, "orphans", "init"]
+        )
 
     async def async_step_settings(self, user_input=None):
+        if user_input and user_input.pop("back", False):
+            return await self.async_step_init()
+        if user_input and getattr(self, "runtime", None) and not self.current():
+            return self.notice("changed")
         error = (
             await validation_error(self.hass, user_input)
             if user_input is not None
             else None
         )
         if user_input is not None and not error:
+            if user_input == dict(self.config_entry.options) and getattr(
+                self, "runtime", None
+            ):
+                return self.main_menu()
             return self.async_create_entry(title="", data=user_input)
         return form(
             self,
@@ -144,9 +194,9 @@ class Options(OptionsFlowWithReload):
 
     async def async_step_migrate(self, user_input=None):
         if not self.current() or self.saved["mode"] != "or":
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         if self.saved["auto"]:
-            return self.async_abort(reason="disable_auto")
+            return self.notice("disable_auto")
         self.preview = self.snapshot()
         return await self.async_step_confirm()
 
@@ -164,6 +214,8 @@ class Options(OptionsFlowWithReload):
         return before, sorted(native), missing
 
     async def async_step_confirm(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         before, native, missing = self.preview
         if not user_input:
             return self.async_show_form(
@@ -177,18 +229,14 @@ class Options(OptionsFlowWithReload):
                     "after": ", ".join(before) or "—",
                 },
             )
-        if (
-            not user_input["confirm"]
-            or not self.current()
-            or self.preview != self.snapshot()
-        ):
-            return self.async_abort(reason="changed")
+        if not self.current() or self.preview != self.snapshot():
+            return self.notice("changed")
         registry = er.async_get(self.hass)
         for eid in missing:
             registry.async_update_entity(
                 eid, labels=registry.entities[eid].labels | {self.saved["label"]}
             )
-        return self.async_create_entry(title="", data=self.saved)
+        return self.main_menu("saved")
 
     def current(self):
         return (
@@ -208,7 +256,7 @@ class Options(OptionsFlowWithReload):
             return self.async_create_entry(title="", data=options)
         self.runtime.hook.apply_metadata(updated)
         self.runtime.changed()
-        return self.async_create_entry(title="", data=dict(entry.options))
+        return self.main_menu("saved")
 
     def choices(self, include_saved=False, details=None):
         registry = er.async_get(self.hass)
@@ -232,20 +280,22 @@ class Options(OptionsFlowWithReload):
         return sorted(options, key=lambda item: item["label"].casefold())
 
     async def async_step_choose(self, user_input=None):
+        if user_input is not None and not user_input.get("entity"):
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         if user_input is not None:
             self.eid = user_input["entity"]
             self.uid = self.identities[self.eid]
             return await self.async_step_edit()
         choices = self.choices(include_saved=True)
         if not choices:
-            return self.async_abort(reason="empty")
+            return self.notice("empty")
         return self.async_show_form(
             step_id="choose",
             data_schema=vol.Schema(
                 {
-                    vol.Required("entity"): s.SelectSelector(
+                    vol.Optional("entity"): s.SelectSelector(
                         {"options": choices, "mode": s.SelectSelectorMode.DROPDOWN}
                     )
                 }
@@ -270,30 +320,40 @@ class Options(OptionsFlowWithReload):
         return rows
 
     async def async_step_bulk(self, user_input=None):
+        if (
+            user_input is not None
+            and not user_input.get("entities")
+            and not user_input.get("display_categories")
+        ):
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
-        if user_input and user_input["entities"]:
+            return self.notice("changed")
+        if (
+            user_input
+            and user_input.get("entities")
+            and user_input.get("display_categories")
+        ):
             self.selected = sorted(set(user_input["entities"]))
             self.category = user_input["display_categories"]
             self.rows = self.bulk_snapshot()
             if not self.rows:
-                return self.async_abort(reason="changed")
+                return self.notice("changed")
             return self.review("bulk_confirm", self.rows, count=str(len(self.rows)))
         choices = self.choices()
         if not choices:
-            return self.async_abort(reason="empty")
+            return self.notice("empty")
         return self.async_show_form(
             step_id="bulk",
             data_schema=vol.Schema(
                 {
-                    vol.Required("entities"): s.SelectSelector(
+                    vol.Optional("entities"): s.SelectSelector(
                         {
                             "options": choices,
                             "multiple": True,
                             "mode": s.SelectSelectorMode.DROPDOWN,
                         }
                     ),
-                    vol.Required("display_categories"): s.SelectSelector(
+                    vol.Optional("display_categories"): s.SelectSelector(
                         {
                             "options": self.runtime.hook.categories(),
                             "mode": s.SelectSelectorMode.DROPDOWN,
@@ -301,17 +361,20 @@ class Options(OptionsFlowWithReload):
                     ),
                 }
             ),
-            errors={"entities": "select_one"} if user_input else {},
+            errors=(
+                {"display_categories": "select_category"}
+                if user_input.get("entities")
+                else {"entities": "select_one"}
+            )
+            if user_input
+            else {},
         )
 
     async def async_step_bulk_confirm(self, user_input=None):
-        if (
-            not user_input
-            or not user_input["confirm"]
-            or not self.current()
-            or self.rows != self.bulk_snapshot()
-        ):
-            return self.async_abort(reason="changed")
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
+        if not user_input or not self.current() or self.rows != self.bulk_snapshot():
+            return self.notice("changed")
         updated = self.overrides.copy()
         for eid in self.selected:
             uid = self.identities[eid]
@@ -319,9 +382,11 @@ class Options(OptionsFlowWithReload):
         return self.save_metadata(updated)
 
     async def async_step_edit(self, user_input=None):
+        if user_input and user_input.get("back"):
+            return await self.async_step_init()
         entry = er.async_get(self.hass).async_get(self.eid)
         if not self.current() or not entry or entry.id != self.uid:
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         hook = self.runtime.hook
         saved = self.overrides.get(self.uid, {})
         yaml = hook.yaml.get(self.eid, {})
@@ -329,7 +394,7 @@ class Options(OptionsFlowWithReload):
         error = None
         if user_input is not None:
             if self.alias_snapshot != pairs:
-                return self.async_abort(reason="changed")
+                return self.notice("changed")
             fields = {}
             name = user_input.get("name", "").strip()
             mode = user_input.get("source", "custom" if name else "auto")
@@ -388,6 +453,7 @@ class Options(OptionsFlowWithReload):
             categories.append(existing)
         schema = vol.Schema(
             {
+                vol.Optional("back", default=False): s.BooleanSelector(),
                 vol.Optional("source"): s.SelectSelector(
                     {
                         "options": ["first", "selected", "custom", "auto"],
@@ -424,18 +490,16 @@ class Options(OptionsFlowWithReload):
         )
 
     async def async_step_migrate_aliases(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         candidates = migration_candidates(
             self.hass, self.overrides, self.runtime.hook.yaml
         )
         if user_input is not None:
-            if (
-                not user_input["confirm"]
-                or not user_input["entities"]
-                or candidates != self.alias_plan
-            ):
-                return self.async_abort(reason="changed")
+            if not user_input.get("entities") or candidates != self.alias_plan:
+                return self.notice("changed")
             registry = er.async_get(self.hass)
             updated = self.overrides.copy()
             for eid in set(user_input["entities"]):
@@ -449,7 +513,7 @@ class Options(OptionsFlowWithReload):
                 updated[uid] = fields
             return self.save_metadata(updated)
         if not candidates:
-            return self.async_abort(reason="empty")
+            return self.notice("empty")
         self.alias_plan = candidates
         choices: list[s.SelectOptionDict] = [
             {"value": eid, "label": f"{eid} · {pairs[0][1]} → {name}"}
@@ -459,7 +523,7 @@ class Options(OptionsFlowWithReload):
             step_id="migrate_aliases",
             data_schema=vol.Schema(
                 {
-                    vol.Required("entities"): s.SelectSelector(
+                    vol.Optional("entities"): s.SelectSelector(
                         {
                             "options": choices,
                             "multiple": True,
@@ -472,24 +536,26 @@ class Options(OptionsFlowWithReload):
         )
 
     async def async_step_import_yaml(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         candidates, missing = self.runtime.hook.importable(self.overrides)
         skipped = ", ".join(missing) or "—"
         if user_input is not None:
-            if not user_input["confirm"] or candidates != self.candidates:
-                return self.async_abort(reason="changed")
+            if candidates != self.candidates:
+                return self.notice("changed")
             updated = self.overrides.copy()
-            selected = user_input["entities"]
+            selected = user_input.get("entities", [])
             if not selected:
-                return self.async_abort(reason="empty_selection")
+                return self.notice("empty_selection")
             for eid in selected:
                 uid, fields = candidates[eid]
                 updated[uid] = {**updated.get(uid, {}), **fields}
             return self.save_metadata(updated)
         if not candidates:
-            return self.async_abort(
-                reason="no_import", description_placeholders={"skipped": skipped}
+            return self.notice(
+                "no_import", description_placeholders={"skipped": skipped}
             )
         self.candidates = candidates
         choices: list[s.SelectOptionDict] = [
@@ -503,7 +569,7 @@ class Options(OptionsFlowWithReload):
             step_id="import_yaml",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
+                    vol.Optional(
                         "entities", description={"suggested_value": sorted(candidates)}
                     ): s.SelectSelector(
                         {
@@ -529,13 +595,11 @@ class Options(OptionsFlowWithReload):
 
     async def async_step_overview(self, user_input=None):
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         if user_input and user_input.get("entity"):
             return await self.async_step_choose(user_input)
         if user_input is not None:
-            return self.async_create_entry(
-                title="", data=dict(self.config_entry.options)
-            )
+            return self.main_menu()
         groups = self.runtime.overview()
         details = {}
         names: dict[str, list[str]] = {}
@@ -601,9 +665,9 @@ class Options(OptionsFlowWithReload):
 
     async def async_step_backup(self, user_input=None):
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         if user_input is not None:
-            return self.async_create_entry(title="", data=self.saved)
+            return self.main_menu()
         return self.async_show_form(
             step_id="backup",
             data_schema=vol.Schema(
@@ -659,8 +723,10 @@ class Options(OptionsFlowWithReload):
         }
 
     async def async_step_restore(self, user_input=None):
+        if user_input is not None and not user_input.get("json", "").strip():
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         error = None
         if user_input is not None:
             try:
@@ -685,39 +751,38 @@ class Options(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="restore",
             data_schema=vol.Schema(
-                {vol.Required("json"): s.TextSelector({"multiline": True})}
+                {vol.Optional("json"): s.TextSelector({"multiline": True})}
             ),
             errors={"base": error} if error else {},
         )
 
     async def async_step_restore_confirm(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         if (
             not user_input
-            or not user_input["confirm"]
             or not self.current()
             or await validation_error(self.hass, self.restored)
             or self.plan != self.restore_preview()
         ):
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         return self.save_metadata(self.replacements, self.restored)
 
     async def async_step_orphans(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         if not self.current():
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         missing = self.runtime.orphaned()
         if user_input is not None:
-            if (
-                not user_input["confirm"]
-                or not user_input["entities"]
-                or missing != self.missing
-            ):
-                return self.async_abort(reason="changed")
+            if not user_input.get("entities") or missing != self.missing:
+                return self.notice("changed")
             updated = self.overrides.copy()
             for uid in user_input["entities"]:
                 updated.pop(uid, None)
             return self.save_metadata(updated)
         if not missing:
-            return self.async_abort(reason="empty")
+            return self.notice("empty")
         self.missing = missing
         choices: list[s.SelectOptionDict] = [
             {
@@ -730,7 +795,7 @@ class Options(OptionsFlowWithReload):
             step_id="orphans",
             data_schema=vol.Schema(
                 {
-                    vol.Required("entities"): s.SelectSelector(
+                    vol.Optional("entities"): s.SelectSelector(
                         {
                             "options": choices,
                             "multiple": True,
@@ -744,9 +809,9 @@ class Options(OptionsFlowWithReload):
 
     async def async_step_history(self, user_input=None):
         if not self.current() or not self.runtime.sync:
-            return self.async_abort(reason="changed")
+            return self.notice("changed")
         if user_input is not None:
-            return self.async_create_entry(title="", data=self.saved)
+            return self.main_menu()
         rows = [
             f"`{h['time']}` · {h['error'] or h['status']} · {h['sent']} / {h['deleted']} / {h['pending']}"
             for h in self.runtime.sync.history
@@ -758,18 +823,18 @@ class Options(OptionsFlowWithReload):
         )
 
     async def async_step_deletions(self, user_input=None):
+        if user_input is not None and not user_input["confirm"]:
+            return await self.async_step_init()
         sync = self.runtime.sync
         if not self.current() or not sync:
-            return self.async_abort(reason="changed" if user_input else "empty")
+            return self.notice("changed" if user_input else "empty")
         if user_input is not None:
-            if not user_input["confirm"] or not sync.approve(self.removals):
-                return self.async_abort(reason="changed")
-            return self.async_create_entry(
-                title="", data=dict(self.config_entry.options)
-            )
+            if not sync.approve(self.removals):
+                return self.notice("changed")
+            return self.main_menu("saved")
         self.removals = sync.blocked
         if not self.removals:
-            return self.async_abort(reason="empty")
+            return self.notice("empty")
         return self.review("deletions", self.removals)
 
 

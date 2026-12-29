@@ -137,6 +137,15 @@ def import_labels(preview):
 async def manage(hass, entry, task):
     opts = hass.config_entries.options
     flow = await opts.async_init(entry.entry_id)
+    for menu, items in {
+        "devices": ["choose", "overview", "bulk"],
+        "transfer": ["migrate", "migrate_aliases", "import_yaml"],
+        "backups": ["backup", "restore"],
+        "maintenance": ["history", "orphans", "deletions"],
+    }.items():
+        if task in items:
+            flow = await opts.async_configure(flow["flow_id"], {"next_step_id": menu})
+            break
     return await opts.async_configure(flow["flow_id"], {"next_step_id": task})
 
 
@@ -157,7 +166,7 @@ async def test_edit_metadata(hass):
     assert result["step_id"] == "edit"
     assert (await configure(flow, {"name": "a" * 129}))["errors"]
     result = await configure(flow, {"name": "Mond", "display_categories": "LIGHT"})
-    assert result["type"] == "create_entry"
+    assert result["step_id"] == "saved"
     await hass.async_block_till_done()
     endpoint = (await request(hass))["endpoints"][0]
     assert endpoint["friendlyName"] == "Mond"
@@ -193,10 +202,10 @@ async def test_import_metadata(hass):
         await configure(
             preview["flow_id"], {"entities": ["switch.desk"], "confirm": True}
         )
-    )["type"] == "abort"
+    )["step_id"] == "changed"
     preview = await manage(hass, entry, "import_yaml")
     await configure(preview["flow_id"], {"entities": ["switch.desk"], "confirm": True})
-    assert (await manage(hass, entry, "import_yaml"))["reason"] == "no_import"
+    assert (await manage(hass, entry, "import_yaml"))["step_id"] == "no_import"
     assert await hass.config_entries.async_unload(entry.entry_id)
     config._config["entity_config"] = {}
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -252,7 +261,7 @@ async def test_actions(hass, monkeypatch):
     await press("resend")
     await hass.async_block_till_done()
     assert client.post.call_count == 2
-    assert (await manage(hass, entry, "deletions"))["reason"] == "empty"
+    assert (await manage(hass, entry, "deletions"))["step_id"] == "empty"
     for eid in ("switch.desk", "switch.two"):
         reg.async_update_entity(eid, labels=set())
     await sync.run()
@@ -340,11 +349,11 @@ async def test_bulk_preview_and_revoke(hass):
             reg.async_update_entity("switch.second", labels=set())
         result = await configure(flow, {"confirm": True})
         if revoke:
-            assert result["reason"] == "changed"
+            assert result["step_id"] == "changed"
             assert entry.data == before
             reg.async_update_entity("switch.second", labels={"alexa"})
         else:
-            assert result["type"] == "create_entry"
+            assert result["step_id"] == "saved"
     endpoints = (await request(hass))["endpoints"]
     assert len(endpoints) == 2
     assert all(e["displayCategories"] == ["LIGHT"] for e in endpoints)
@@ -373,7 +382,7 @@ async def test_selective_import(hass):
     result = await opts.async_configure(
         preview["flow_id"], {"entities": [], "confirm": True}
     )
-    assert result["reason"] == "empty_selection"
+    assert result["step_id"] == "empty_selection"
     assert not entry.data
     preview = await manage(hass, entry, "import_yaml")
     await opts.async_configure(
@@ -453,7 +462,7 @@ async def test_settings_backup(hass):
             er.async_get(hass).async_update_entity("switch.desk", labels=set())
         result = await configure(flow, {"confirm": True})
         if stale:
-            assert result["reason"] == "changed"
+            assert result["step_id"] == "changed"
             assert entry.options["label"] == "other"
             er.async_get(hass).async_update_entity("switch.desk", labels={"alexa"})
     await hass.async_block_till_done()
@@ -509,7 +518,7 @@ async def test_orphan_review_and_restore(hass):
     await configure(flow["flow_id"], {"entities": [uid], "confirm": True})
     entry.runtime_data.refresh()
     assert not ir.async_get(hass).async_get_issue(entry.domain, "orphans")
-    assert (await manage(hass, entry, "orphans"))["reason"] == "empty"
+    assert (await manage(hass, entry, "orphans"))["step_id"] == "empty"
     flow = (await manage(hass, entry, "restore"))["flow_id"]
     plan = await configure(flow, {"json": raw})
     assert "? " + uid in plan["description_placeholders"]["items"]
@@ -548,7 +557,7 @@ async def test_restore_clears_and_checks_filter(hass):
     assert invalid["errors"] == {"base": "unsupported_rules"}
     preview = await configure(flow, {"json": original})
     assert preview["description_placeholders"]["removed"] == "switch.desk"
-    assert (await configure(flow, {"confirm": False}))["reason"] == "changed"
+    assert (await configure(flow, {"confirm": False}))["step_id"] == "init"
     assert entry.data["overrides"]
     flow = (await manage(hass, entry, "restore"))["flow_id"]
     await configure(flow, {"json": original})
@@ -636,7 +645,7 @@ async def test_alias_migration(hass):
     assert reg.async_get(eid).aliases == old
     change = {"entities": [eid], "confirm": True}
     reg.async_update_entity(eid, aliases=[*old, "Room"])
-    assert (await configure(preview["flow_id"], change))["reason"] == "changed"
+    assert (await configure(preview["flow_id"], change))["step_id"] == "changed"
     preview = await manage(hass, entry, "migrate_aliases")
     await configure(preview["flow_id"], change)
     assert reg.async_get(eid).aliases == [
@@ -663,8 +672,8 @@ async def test_alias_migration(hass):
         preview["flow_id"], {"entities": ["switch.second"], "confirm": True}
     )
     assert reg.async_get("switch.second").aliases == ["Another", er.COMPUTED_NAME]
-    assert (await manage(hass, entry, "migrate_aliases"))["reason"] == "empty"
-    assert (await manage(hass, entry, "import_yaml"))["reason"] == "no_import"
+    assert (await manage(hass, entry, "migrate_aliases"))["step_id"] == "empty"
+    assert (await manage(hass, entry, "import_yaml"))["step_id"] == "no_import"
     await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -677,7 +686,7 @@ async def test_computed_alias_and_stale_picker(hass):
     edit = await edit_device(hass, entry)
     reg.async_update_entity(eid, name="Stereo")
     choice = {"source": "selected", "alias": "1"}
-    assert (await configure(edit["flow_id"], choice))["reason"] == "changed"
+    assert (await configure(edit["flow_id"], choice))["step_id"] == "changed"
     edit = await edit_device(hass, entry)
     await configure(edit["flow_id"], choice)
     assert (await request(hass))["endpoints"][0]["friendlyName"] == "Stereo"
@@ -702,8 +711,92 @@ async def test_legacy_name_backup_and_alias_cancel(hass):
     result = await configure(
         preview["flow_id"], {"entities": ["switch.desk"], "confirm": False}
     )
-    assert result["reason"] == "changed"
+    assert result["step_id"] == "init"
     assert er.async_get(hass).async_get("switch.desk").aliases == [er.COMPUTED_NAME]
     assert (await request(hass))["endpoints"][0]["friendlyName"] == "Stereo"
     assert entry.data["overrides"] == backup["overrides"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_navigation_without_reopening(hass):
+    """Use one real options flow across submenus, forms and saves."""
+    entry = await setup_editor(hass)
+    opts = hass.config_entries.options
+    menu = await opts.async_init(entry.entry_id)
+    flow = menu["flow_id"]
+    main = ["devices", "settings", "transfer", "backups", "maintenance"]
+    assert menu["menu_options"] == main
+    original = entry.runtime_data
+    before = dict(entry.options)
+
+    async def submit(data):
+        result = await opts.async_configure(flow, data)
+        assert result["flow_id"] == flow
+        assert result["type"] in ("form", "menu")
+        return result
+
+    async def go(step):
+        return await submit({"next_step_id": step})
+
+    for group in ("devices", "backups", "transfer", "maintenance"):
+        sub = await go(group)
+        assert sub["menu_options"][-1] == "init"
+        assert (await go("init"))["menu_options"] == main
+
+    for group, task in (
+        ("backups", "backup"),
+        ("backups", "restore"),
+        ("devices", "choose"),
+        ("devices", "bulk"),
+        ("devices", "overview"),
+        ("maintenance", "history"),
+    ):
+        await go(group)
+        assert (await go(task))["step_id"] == task
+        assert (await submit({}))["menu_options"] == main
+
+    await go("maintenance")
+    assert (await go("deletions"))["step_id"] == "empty"
+    await go("init")
+    await go("settings")
+    assert (await submit({**before, "auto": False, "back": True}))["step_id"] == "init"
+    assert dict(entry.options) == before
+    await go("devices")
+    await go("choose")
+    await submit({"entity": "switch.desk"})
+    assert (await submit({"name": "Discard", "back": True}))["step_id"] == "init"
+    assert not entry.data
+    await go("devices")
+    await go("bulk")
+    await submit({"entities": ["switch.desk"], "display_categories": "LIGHT"})
+    assert (await submit({"confirm": False}))["step_id"] == "init"
+    assert not entry.data
+    await go("devices")
+    await go("overview")
+    await submit({"entity": "switch.desk"})
+    saved = await submit({"source": "custom", "name": "Reading lamp"})
+    assert saved["step_id"] == "saved" and saved["menu_options"] == main
+    await go("devices")
+    overview = await go("overview")
+    assert "Reading lamp" in overview["description_placeholders"]["label"]
+    await submit({})
+    assert entry.runtime_data is original
+    opts.async_abort(flow)
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Reading lamp"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_no_sync_navigation(hass):
+    entry = await setup_editor(hass)
+    opts = hass.config_entries.options
+    settings = await manage(hass, entry, "settings")
+    await opts.async_configure(settings["flow_id"], {**entry.options, "auto": False})
+    await hass.async_block_till_done()
+    flow = (await opts.async_init(entry.entry_id))["flow_id"]
+    maintenance = await opts.async_configure(flow, {"next_step_id": "maintenance"})
+    assert maintenance["menu_options"] == ["orphans", "init"]
+    await opts.async_configure(flow, {"next_step_id": "init"})
+    transfer = await opts.async_configure(flow, {"next_step_id": "transfer"})
+    assert "migrate" not in transfer["menu_options"]
+    opts.async_abort(flow)
     await hass.config_entries.async_unload(entry.entry_id)

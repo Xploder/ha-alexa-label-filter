@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · 0.4.1.dev0
+
+- Organize configuration tasks into five menus with English and German descriptions.
+- Return to the main menu after copying a backup, reviewing history or saving device changes.
+- Discard edits, exit previews and return from empty results without reopening the integration.
+
 ## 0.4.0
 
 - Show ordered Home Assistant aliases and the effective name source in English and German.

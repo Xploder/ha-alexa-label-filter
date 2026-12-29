@@ -35,19 +35,13 @@
     "step": {
       "init": {
         "title": "Alexa Label Filter",
+        "description": "To change a name or check what Alexa can control, open Devices and exposure.",
         "menu_options": {
-          "import_yaml": "Import names and categories from YAML",
-          "overview": "Review exposure and blocked entities",
-          "deletions": "Review blocked deletions",
-          "choose": "Edit Alexa name and category",
+          "devices": "Devices and exposure",
           "settings": "Filter and sync settings",
-          "migrate": "Assign the exposure label to YAML entities (preview)",
-          "bulk": "Set a category for multiple devices",
-          "backup": "Back up settings",
-          "restore": "Restore settings",
-          "history": "Sync history",
-          "orphans": "Review orphaned settings",
-          "migrate_aliases": "Use existing Alexa names as Home Assistant aliases"
+          "transfer": "Import and migrate",
+          "backups": "Backup and restore",
+          "maintenance": "Diagnostics and cleanup"
         }
       },
       "confirm": {
@@ -55,13 +49,19 @@
         "description": "Entities in include_entities\n\n{native}\n\nEntities that will receive the exposure label\n\n{add}\n\nExpected access in Label only mode with the same device settings\n\n{after}",
         "data": {
           "confirm": "Apply labels now"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "choose": {
-        "title": "Choose an exposed or previously edited entity",
+        "title": "Choose a device",
         "data": {
           "entity": "Entity"
-        }
+        },
+        "description": "Choose an exposed or previously edited entity. Leave the field empty to return to the main menu.",
+        "submit": "Continue"
       },
       "edit": {
         "title": "Alexa name and category",
@@ -71,13 +71,15 @@
           "display_categories": "Alexa display category",
           "reset": "Reset both fields to YAML or defaults",
           "source": "Name source",
-          "alias": "Specific alias"
+          "alias": "Specific alias",
+          "back": "Return to main menu without saving"
         },
         "data_description": {
           "source": "Only the chosen source is used. This does not change shared aliases.",
           "alias": "Select an alias only when using a specific alias. The selection follows its text when reordered.",
           "name": "Only used with an Alexa-only name."
-        }
+        },
+        "submit": "Continue"
       },
       "import_yaml": {
         "title": "Review YAML import",
@@ -85,25 +87,34 @@
         "data": {
           "entities": "Entity · name · category",
           "confirm": "Import selected values"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "deletions": {
         "title": "Review Alexa deletions",
         "description": "Removing these endpoints can break Alexa routines. Check the list carefully.\n\n{items}",
         "data": {
           "confirm": "Approve these deletions once"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "overview": {
         "title": "Alexa exposure",
         "description": "Exposed · {exposed} of {total} candidates\n\nHA + number · alias position. ★ · default entity name. UI · Alexa-only name. ⚠ · selected alias missing, using the first alias.\n\n**Duplicate Alexa names**\n\n{duplicates}\n\n**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}",
         "data": {
-          "entity": "Edit a device (optional)"
-        }
+          "entity": "Edit a device or leave blank for the main menu"
+        },
+        "submit": "Continue"
       },
       "settings": {
         "title": "Filter and sync settings",
-        "description": "Label only requires the exact *.* deny filter. YAML modes require include_entities and restore those grants when unloaded. Device labels can expose multiple entities. Automatic sync may delete endpoints.",
+        "description": "Choose the label and rules for Alexa access. Device labels can expose multiple entities. Automatic sync can remove Alexa devices. Saving changed settings reloads the integration and closes the dialog.",
         "data": {
           "label": "Exposure label",
           "exclude": "Exclusion label",
@@ -112,44 +123,60 @@
           "auto": "Send automatic Alexa updates",
           "delay": "Delay",
           "protect": "Block multiple deletions",
-          "diagnostics": "Diagnostic entities"
+          "diagnostics": "Diagnostic entities",
+          "back": "Return to main menu without saving"
+        },
+        "submit": "Continue",
+        "data_description": {
+          "mode": "Label only requires the *.* deny filter. YAML modes use include_entities and restore those grants when unloaded."
         }
       },
       "bulk": {
         "title": "Set a category for multiple devices",
-        "description": "Select exposed entities and a display category. Review the changes on the next screen.",
+        "description": "Select exposed entities and a display category. Review the changes on the next screen. Leave the form empty to return to the main menu.",
         "data": {
           "entities": "Entities",
           "display_categories": "Alexa display category"
-        }
+        },
+        "submit": "Continue"
       },
       "bulk_confirm": {
         "title": "Review category changes",
         "description": "This replaces the category for {count} entities. Names and access stay unchanged.\n\n{items}",
         "data": {
           "confirm": "Apply category to all selected entities"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "backup": {
         "title": "Back up settings",
         "description": "Copy the full text to a private JSON file. It contains filter and sync options, registry IDs, UI names and categories. YAML, credentials and label assignments are excluded. Editing this text has no effect. Alias preferences are included. Shared aliases require a Home Assistant backup.",
         "data": {
           "json": "Copy JSON"
-        }
+        },
+        "submit": "Main menu"
       },
       "restore": {
         "title": "Restore settings",
-        "description": "Paste a trusted backup from this Home Assistant instance. You can review changes before applying them.",
+        "description": "Paste a trusted backup from this Home Assistant instance. You can review changes before applying them. Leave the form empty to return to the main menu.",
         "data": {
           "json": "Backup JSON"
-        }
+        },
+        "submit": "Continue"
       },
       "restore_confirm": {
         "title": "Review replacement settings",
         "description": "This replaces all integration settings and UI overrides. Automatic updates can delete Alexa devices. True means enabled.\n\nLabel · {label} · Exclusion · {exclude} · Mode · {mode}\n\nDevice labels · {devices} · Auto sync · {auto} · Delay · {delay} s · Deletion protection · {protect} · Diagnostics · {diagnostics}\n\n**New access** · {added}\n\n**Revoked access** · {revoked}\n\n**Overrides removed** · {removed}\n\n**Restored values** (? means missing registry entry)\n\n{items}",
         "data": {
           "confirm": "Replace settings now"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "orphans": {
         "title": "Review orphaned settings",
@@ -157,11 +184,16 @@
         "data": {
           "entities": "Name · category · registry ID",
           "confirm": "Remove selected overrides"
-        }
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
       },
       "history": {
         "title": "Sync history",
-        "description": "Last 20 runs since loading. UTC · result · sent / deleted / pending\n\n{items}\n\n**Results**\n\nok · Completed. stale or http_409 · Selection changed. Check devices and sync again.\n\nprotected · Check labels and blocked deletions. unavailable · Check gateway configuration.\n\nhttp_401 or http_403 · Check skill authorization. http_429 · Wait for the rate limit to clear. http_5xx · Network or gateway error. Retry later.\n\nsync · Check integration diagnostics and Core compatibility. Other HTTP codes indicate a rejected request."
+        "description": "Last 20 runs since loading. UTC · result · sent / deleted / pending\n\n{items}\n\n**Results**\n\nok · Completed. stale or http_409 · Selection changed. Check devices and sync again.\n\nprotected · Check labels and blocked deletions. unavailable · Check gateway configuration.\n\nhttp_401 or http_403 · Check skill authorization. http_429 · Wait for the rate limit to clear. http_5xx · Network or gateway error. Retry later.\n\nsync · Check integration diagnostics and Core compatibility. Other HTTP codes indicate a rejected request.",
+        "submit": "Main menu"
       },
       "migrate_aliases": {
         "title": "Use existing Alexa names as Home Assistant aliases",
@@ -169,6 +201,95 @@
         "data": {
           "entities": "Entity · current first alias → new first alias",
           "confirm": "Update shared aliases for selected entities"
+        },
+        "data_description": {
+          "confirm": "Leave off to return to the main menu without changes."
+        },
+        "submit": "Continue"
+      },
+      "saved": {
+        "title": "Changes saved",
+        "description": "Choose another task or close this dialog.",
+        "menu_options": {
+          "devices": "Devices and exposure",
+          "settings": "Filter and sync settings",
+          "transfer": "Import and migrate",
+          "backups": "Backup and restore",
+          "maintenance": "Diagnostics and cleanup"
+        }
+      },
+      "devices": {
+        "title": "Devices and exposure",
+        "description": "Check which devices Alexa can control and why others are blocked. Change one device or set a shared category.",
+        "menu_options": {
+          "overview": "Review exposure and blocked entities",
+          "choose": "Edit Alexa name and category",
+          "bulk": "Set a category for multiple devices",
+          "init": "Main menu"
+        }
+      },
+      "transfer": {
+        "title": "Import and migrate",
+        "description": "Copy names and categories from YAML or make Alexa names shared aliases. Label assignment is available in YAML or label mode. Review each change before applying it.",
+        "menu_options": {
+          "import_yaml": "Import names and categories from YAML",
+          "migrate_aliases": "Use Alexa names as shared aliases",
+          "migrate": "Assign labels from the YAML list",
+          "init": "Main menu"
+        }
+      },
+      "backups": {
+        "title": "Backup and restore",
+        "description": "Copy settings as JSON or preview a restore. Shared aliases and labels need a full Home Assistant backup.",
+        "menu_options": {
+          "backup": "Back up settings",
+          "restore": "Restore settings",
+          "init": "Main menu"
+        }
+      },
+      "maintenance": {
+        "title": "Diagnostics and cleanup",
+        "description": "Find settings left behind by removed devices. With automatic sync enabled you can also check errors and review blocked deletions.",
+        "menu_options": {
+          "history": "Sync history",
+          "deletions": "Review blocked deletions",
+          "orphans": "Review orphaned settings",
+          "init": "Main menu"
+        }
+      },
+      "changed": {
+        "title": "No changes made",
+        "description": "The selection or settings changed. Open the task again to review the current values.",
+        "menu_options": {
+          "init": "Main menu"
+        }
+      },
+      "empty": {
+        "title": "No changes made",
+        "description": "There are currently no matching entries. You can return to the main menu.",
+        "menu_options": {
+          "init": "Main menu"
+        }
+      },
+      "no_import": {
+        "title": "No changes made",
+        "description": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}",
+        "menu_options": {
+          "init": "Main menu"
+        }
+      },
+      "disable_auto": {
+        "title": "No changes made",
+        "description": "Turn off automatic updates in Filter and sync settings before assigning labels.",
+        "menu_options": {
+          "init": "Main menu"
+        }
+      },
+      "empty_selection": {
+        "title": "No changes made",
+        "description": "No entities selected. No values were imported.",
+        "menu_options": {
+          "init": "Main menu"
         }
       }
     },
@@ -184,14 +305,8 @@
       "bad_name": "Use 1–128 printable characters supported by Alexa.",
       "select_one": "Choose at least one entity.",
       "bad_backup": "Invalid backup. Check the JSON, version and supported values.",
-      "select_alias": "Select an alias below."
-    },
-    "abort": {
-      "changed": "Cancelled. Review settings and preview again.",
-      "empty": "No matching entries for this task.",
-      "no_import": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}",
-      "disable_auto": "Turn off automatic updates in Filter and sync settings before assigning labels.",
-      "empty_selection": "No entities selected. No values were imported."
+      "select_alias": "Select an alias below.",
+      "select_category": "Choose a category."
     }
   },
   "selector": {
@@ -316,7 +431,7 @@
     },
     "orphans": {
       "title": "Alexa settings without matching entities",
-      "description": "Found {count} saved overrides without a registry entry. Open Configure and review orphaned settings. No values were deleted."
+      "description": "Found {count} saved overrides without a registry entry. Open Configure → Diagnostics and cleanup → Review orphaned settings. No values were deleted."
     }
   },
   "services": {

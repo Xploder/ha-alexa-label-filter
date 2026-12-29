@@ -35,19 +35,13 @@
     "step": {
       "init": {
         "title": "Alexa Label Filter",
+        "description": "Unter „Geräte und Freigaben“ kannst du Namen ändern und prüfen, was Alexa steuern darf.",
         "menu_options": {
-          "import_yaml": "Namen und Kategorien aus YAML übernehmen",
-          "overview": "Freigaben und gesperrte Entitäten prüfen",
-          "deletions": "Blockierte Löschungen prüfen",
-          "choose": "Alexa-Namen und Kategorie bearbeiten",
+          "devices": "Geräte und Freigaben",
           "settings": "Filter und Synchronisierung",
-          "migrate": "Freigabe-Label für YAML-Entitäten zuweisen (Vorschau)",
-          "bulk": "Kategorie für mehrere Geräte festlegen",
-          "backup": "Einstellungen sichern",
-          "restore": "Einstellungen wiederherstellen",
-          "history": "Synchronisierungsprotokoll",
-          "orphans": "Verwaiste Einstellungen prüfen",
-          "migrate_aliases": "Alexa-Namen als Home-Assistant-Aliase übernehmen"
+          "transfer": "Daten übernehmen",
+          "backups": "Sicherung und Wiederherstellung",
+          "maintenance": "Diagnose und Bereinigung"
         }
       },
       "confirm": {
@@ -55,13 +49,19 @@
         "description": "Entitäten in include_entities\n\n{native}\n\nDiese Entitäten erhalten das Freigabe-Label\n\n{add}\n\nFreigegebene Entitäten nach der Übernahme im Modus „Nur Label“ bei gleichen Geräteoptionen\n\n{after}",
         "data": {
           "confirm": "Labels jetzt zuweisen"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "choose": {
-        "title": "Freigegebene oder bereits bearbeitete Entität wählen",
+        "title": "Gerät auswählen",
         "data": {
           "entity": "Entität"
-        }
+        },
+        "description": "Wähle eine freigegebene oder bereits bearbeitete Entität. Ohne Auswahl kommst du zurück ins Hauptmenü.",
+        "submit": "Weiter"
       },
       "edit": {
         "title": "Alexa-Name und Kategorie",
@@ -71,13 +71,15 @@
           "display_categories": "Alexa-Anzeigekategorie",
           "reset": "Beide Felder auf YAML oder Standard zurücksetzen",
           "source": "Namensquelle",
-          "alias": "Bestimmter Alias"
+          "alias": "Bestimmter Alias",
+          "back": "Ohne Speichern zum Hauptmenü"
         },
         "data_description": {
           "source": "Nur die gewählte Quelle zählt. Gemeinsame Aliase werden hier nicht geändert.",
           "alias": "Nur für die Auswahl eines bestimmten Alias. Beim Umsortieren bleibt der gewählte Text maßgeblich.",
           "name": "Nur bei einem eigenen Namen für Alexa erforderlich."
-        }
+        },
+        "submit": "Weiter"
       },
       "import_yaml": {
         "title": "YAML-Übernahme prüfen",
@@ -85,25 +87,34 @@
         "data": {
           "entities": "Entität · Name · Kategorie",
           "confirm": "Ausgewählte Werte übernehmen"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "deletions": {
         "title": "Löschungen bei Alexa prüfen",
         "description": "Das Entfernen dieser Geräte kann Alexa-Routinen beeinträchtigen. Prüfe die Liste sorgfältig.\n\n{items}",
         "data": {
           "confirm": "Diese Löschungen einmalig erlauben"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "overview": {
         "title": "Alexa-Freigaben",
         "description": "Freigegeben · {exposed} von {total} Entitäten\n\nHA + Zahl · Position des Alias. ★ · Standardname. UI · eigener Alexa-Name. ⚠ · gewählter Alias fehlt, erster Alias wird verwendet.\n\n**Doppelte Alexa-Namen**\n\n{duplicates}\n\n**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}",
         "data": {
-          "entity": "Gerät bearbeiten (optional)"
-        }
+          "entity": "Gerät bearbeiten oder leer lassen fürs Hauptmenü"
+        },
+        "submit": "Weiter"
       },
       "settings": {
         "title": "Filter und Synchronisierung",
-        "description": "Nur Label erfordert den exakten Sperrfilter *.*. YAML-Modi benötigen include_entities und stellen diese Freigaben beim Entladen wieder her. Geräte-Labels können mehrere Entitäten freigeben. Automatische Synchronisierung kann Geräte bei Alexa löschen.",
+        "description": "Lege fest, welche Labels und Regeln den Zugriff steuern. Geräte-Labels können mehrere Entitäten freigeben. Die automatische Synchronisierung kann Geräte bei Alexa löschen. Geänderte Einstellungen laden die Integration neu und schließen den Dialog.",
         "data": {
           "label": "Freigabe-Label",
           "exclude": "Ausschluss-Label",
@@ -112,44 +123,60 @@
           "auto": "Alexa automatisch synchronisieren",
           "delay": "Verzögerung",
           "protect": "Mehrfachlöschungen sperren",
-          "diagnostics": "Diagnoseentitäten"
+          "diagnostics": "Diagnoseentitäten",
+          "back": "Ohne Speichern zum Hauptmenü"
+        },
+        "submit": "Weiter",
+        "data_description": {
+          "mode": "„Nur Label“ erfordert den Sperrfilter *.*. YAML-Modi verwenden include_entities und stellen diese Freigaben beim Entladen wieder her."
         }
       },
       "bulk": {
         "title": "Kategorie für mehrere Geräte festlegen",
-        "description": "Wähle freigegebene Entitäten und eine Anzeigekategorie. Im nächsten Schritt kannst du die Änderungen prüfen.",
+        "description": "Wähle freigegebene Entitäten und eine Anzeigekategorie. Im nächsten Schritt kannst du die Änderungen prüfen. Mit leeren Feldern geht es zurück ins Hauptmenü.",
         "data": {
           "entities": "Entitäten",
           "display_categories": "Alexa-Anzeigekategorie"
-        }
+        },
+        "submit": "Weiter"
       },
       "bulk_confirm": {
         "title": "Kategorieänderungen prüfen",
         "description": "Die Kategorie wird für {count} Entitäten ersetzt. Namen und Freigaben bleiben unverändert.\n\n{items}",
         "data": {
           "confirm": "Kategorie für alle ausgewählten Entitäten übernehmen"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "backup": {
         "title": "Einstellungen sichern",
         "description": "Kopiere den vollständigen Text in eine private JSON-Datei. Sie enthält Filter- und Synchronisierungsoptionen, Register-IDs, UI-Namen und Kategorien. YAML, Zugangsdaten und Label-Zuweisungen bleiben außen vor. Änderungen am Text werden verworfen. Die Wahl der Namensquelle wird gesichert. Gemeinsame Aliase erfordern ein Home-Assistant-Backup.",
         "data": {
           "json": "JSON kopieren"
-        }
+        },
+        "submit": "Zum Hauptmenü"
       },
       "restore": {
         "title": "Einstellungen wiederherstellen",
-        "description": "Füge eine vertrauenswürdige Sicherung aus dieser Home-Assistant-Instanz ein. Vor dem Übernehmen kannst du die Änderungen prüfen.",
+        "description": "Füge eine vertrauenswürdige Sicherung aus dieser Home-Assistant-Instanz ein. Vor dem Übernehmen kannst du die Änderungen prüfen. Mit leeren Feldern geht es zurück ins Hauptmenü.",
         "data": {
           "json": "JSON-Sicherung"
-        }
+        },
+        "submit": "Weiter"
       },
       "restore_confirm": {
         "title": "Wiederherstellung prüfen",
         "description": "Dies ersetzt alle Integrationseinstellungen und UI-Werte. Die automatische Synchronisierung kann Geräte bei Alexa löschen. True bedeutet aktiviert.\n\nLabel · {label} · Ausschluss · {exclude} · Modus · {mode}\n\nGeräte-Labels · {devices} · Automatische Synchronisierung · {auto} · Verzögerung · {delay} s · Löschschutz · {protect} · Diagnose · {diagnostics}\n\n**Neue Freigaben** · {added}\n\n**Entzogene Freigaben** · {revoked}\n\n**Entfernte UI-Werte** · {removed}\n\n**Wiederhergestellte Werte** (? bedeutet fehlender Registereintrag)\n\n{items}",
         "data": {
           "confirm": "Einstellungen jetzt ersetzen"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "orphans": {
         "title": "Verwaiste Einstellungen prüfen",
@@ -157,11 +184,16 @@
         "data": {
           "entities": "Name · Kategorie · Register-ID",
           "confirm": "Ausgewählte UI-Werte entfernen"
-        }
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
       },
       "history": {
         "title": "Synchronisierungsprotokoll",
-        "description": "Letzte 20 Durchläufe seit dem Laden. UTC · Ergebnis · gesendet / gelöscht / ausstehend\n\n{items}\n\n**Ergebnisse**\n\nok · Abgeschlossen. stale oder http_409 · Auswahl geändert. Geräte prüfen und erneut synchronisieren.\n\nprotected · Labels und blockierte Löschungen prüfen. unavailable · Gateway-Konfiguration prüfen.\n\nhttp_401 oder http_403 · Skill-Autorisierung prüfen. http_429 · Anfragelimit erreicht, bitte warten. http_5xx · Netzwerk- oder Gateway-Fehler. Später erneut versuchen.\n\nsync · Integrationsdiagnose und Core-Kompatibilität prüfen. Andere HTTP-Codes weisen auf eine abgelehnte Anfrage hin."
+        "description": "Letzte 20 Durchläufe seit dem Laden. UTC · Ergebnis · gesendet / gelöscht / ausstehend\n\n{items}\n\n**Ergebnisse**\n\nok · Abgeschlossen. stale oder http_409 · Auswahl geändert. Geräte prüfen und erneut synchronisieren.\n\nprotected · Labels und blockierte Löschungen prüfen. unavailable · Gateway-Konfiguration prüfen.\n\nhttp_401 oder http_403 · Skill-Autorisierung prüfen. http_429 · Anfragelimit erreicht, bitte warten. http_5xx · Netzwerk- oder Gateway-Fehler. Später erneut versuchen.\n\nsync · Integrationsdiagnose und Core-Kompatibilität prüfen. Andere HTTP-Codes weisen auf eine abgelehnte Anfrage hin.",
+        "submit": "Zum Hauptmenü"
       },
       "migrate_aliases": {
         "title": "Alexa-Namen als Home-Assistant-Aliase übernehmen",
@@ -169,6 +201,95 @@
         "data": {
           "entities": "Entität · bisheriger erster Alias → neuer erster Alias",
           "confirm": "Gemeinsame Aliase der ausgewählten Entitäten ändern"
+        },
+        "data_description": {
+          "confirm": "Ausgeschaltet lassen, um ohne Änderungen zum Hauptmenü zurückzukehren."
+        },
+        "submit": "Weiter"
+      },
+      "saved": {
+        "title": "Änderungen gespeichert",
+        "description": "Du kannst direkt weitermachen oder den Dialog schließen.",
+        "menu_options": {
+          "devices": "Geräte und Freigaben",
+          "settings": "Filter und Synchronisierung",
+          "transfer": "Daten übernehmen",
+          "backups": "Sicherung und Wiederherstellung",
+          "maintenance": "Diagnose und Bereinigung"
+        }
+      },
+      "devices": {
+        "title": "Geräte und Freigaben",
+        "description": "Prüfe, welche Geräte Alexa steuern darf und warum andere gesperrt sind. Bearbeite ein Gerät oder ändere die Kategorie für mehrere.",
+        "menu_options": {
+          "overview": "Freigaben und Sperrgründe prüfen",
+          "choose": "Alexa-Name und Kategorie ändern",
+          "bulk": "Kategorie für mehrere Geräte",
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "transfer": {
+        "title": "Daten übernehmen",
+        "description": "Übernimm Namen und Kategorien aus YAML oder nutze Alexa-Namen für alle Sprachassistenten. Im Modus „YAML oder Label“ kannst du auch Labels zuweisen. Jede Änderung hat eine Vorschau.",
+        "menu_options": {
+          "import_yaml": "Namen und Kategorien aus YAML",
+          "migrate_aliases": "Alexa-Namen als gemeinsame Aliase",
+          "migrate": "Labels aus der YAML-Liste zuweisen",
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "backups": {
+        "title": "Sicherung und Wiederherstellung",
+        "description": "Kopiere deine Einstellungen als JSON oder prüfe eine Sicherung vor der Wiederherstellung. Gemeinsame Aliase und Labels sicherst du mit einem Home-Assistant-Backup.",
+        "menu_options": {
+          "backup": "Einstellungen sichern",
+          "restore": "Einstellungen wiederherstellen",
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "maintenance": {
+        "title": "Diagnose und Bereinigung",
+        "description": "Finde Einstellungen entfernter Geräte. Bei aktiver automatischer Synchronisierung kannst du hier auch Fehler und blockierte Löschungen prüfen.",
+        "menu_options": {
+          "history": "Synchronisierungsprotokoll",
+          "deletions": "Blockierte Löschungen prüfen",
+          "orphans": "Einstellungen entfernter Geräte",
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "changed": {
+        "title": "Keine Änderungen",
+        "description": "Die Auswahl oder die Einstellungen haben sich geändert. Öffne den Menüpunkt erneut, um die aktuellen Werte zu prüfen.",
+        "menu_options": {
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "empty": {
+        "title": "Keine Änderungen",
+        "description": "Für diese Aufgabe gibt es aktuell keine passenden Einträge.",
+        "menu_options": {
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "no_import": {
+        "title": "Keine Änderungen",
+        "description": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}",
+        "menu_options": {
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "disable_auto": {
+        "title": "Keine Änderungen",
+        "description": "Schalte vor der Label-Zuweisung unter „Filter und Synchronisierung“ die automatische Synchronisierung aus.",
+        "menu_options": {
+          "init": "Zum Hauptmenü"
+        }
+      },
+      "empty_selection": {
+        "title": "Keine Änderungen",
+        "description": "Keine Entitäten ausgewählt. Es wurden keine Werte übernommen.",
+        "menu_options": {
+          "init": "Zum Hauptmenü"
         }
       }
     },
@@ -184,14 +305,8 @@
       "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt.",
       "select_one": "Wähle mindestens eine Entität aus.",
       "bad_backup": "Ungültige Sicherung. Prüfe JSON, Version und unterstützte Werte.",
-      "select_alias": "Wähle unten einen Alias aus."
-    },
-    "abort": {
-      "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut.",
-      "empty": "Für diese Aufgabe gibt es keine passenden Einträge.",
-      "no_import": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}",
-      "disable_auto": "Schalte vor der Label-Zuweisung unter „Filter und Synchronisierung“ die automatische Synchronisierung aus.",
-      "empty_selection": "Keine Entitäten ausgewählt. Es wurden keine Werte übernommen."
+      "select_alias": "Wähle unten einen Alias aus.",
+      "select_category": "Wähle eine Kategorie."
     }
   },
   "selector": {
@@ -316,7 +431,7 @@
     },
     "orphans": {
       "title": "Alexa-Einstellungen ohne passende Entitäten",
-      "description": "Für {count} gespeicherte Einträge fehlt die Entität im Register. Öffne unter Konfigurieren den Punkt „Verwaiste Einstellungen prüfen“. Es wurde nichts gelöscht."
+      "description": "Für {count} gespeicherte Einträge fehlt die Entität im Register. Öffne Konfigurieren → Diagnose und Bereinigung → Einstellungen entfernter Geräte. Es wurde nichts gelöscht."
     }
   },
   "services": {
