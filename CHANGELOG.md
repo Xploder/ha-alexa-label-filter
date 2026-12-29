@@ -1,26 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
-### 0.3.0.dev2
+### Backups and device details
 
 - Export and restore integration options and UI overrides as JSON with a preview of access changes.
 - Show the Alexa endpoint, supported interfaces and reported properties in the device editor.
 - Keep a 20-run sync history with error guidance and counts in diagnostics.
 - Detect orphaned UI overrides, create a Repairs warning and allow selective cleanup.
 
-### 0.3.0.dev1
+### Device management
 
 - Separate device tasks from filter settings in the Home Assistant options menu.
 - Preview a shared display category for multiple devices and select which YAML entries to import.
 - Identify duplicate Alexa names across exposed devices and open the editor directly from the overview.
 
-### 0.3.0 scope
+### Synchronization
 
 - Batch and pace native gateway requests, honor numeric retry delays and reconcile returning devices after startup.
 - Preview and confirm protected removals and flag entity ID changes in Repairs.
 
-### 0.2.0 scope
+### Alexa metadata and diagnostics
 
 - Edit Alexa names and display categories in English and German. Preview and import YAML values without changing access.
 - Review exposure sources, effective names, categories and blocking reasons.
