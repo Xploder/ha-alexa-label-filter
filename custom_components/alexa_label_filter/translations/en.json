@@ -1,0 +1,101 @@
+{
+  "title": "Alexa Label Filter",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alexa Label Filter",
+        "description": "Label only requires the exact *.* deny filter. YAML modes require include_entities and restore those grants when unloaded. Device labels can expose multiple entities. Automatic sync may delete endpoints.",
+        "data": {
+          "label": "Exposure label",
+          "exclude": "Exclusion label",
+          "mode": "Mode",
+          "devices": "Include device labels",
+          "auto": "Send automatic Alexa updates",
+          "delay": "Delay",
+          "protect": "Block multiple deletions",
+          "diagnostics": "Diagnostic entities"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Choose existing, distinct labels."
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alexa Label Filter",
+        "description": "Label only requires the exact *.* deny filter. YAML modes require include_entities and restore those grants when unloaded. Device labels can expose multiple entities. Automatic sync may delete endpoints.",
+        "data": {
+          "label": "Exposure label",
+          "exclude": "Exclusion label",
+          "mode": "Mode",
+          "devices": "Include device labels",
+          "auto": "Send automatic Alexa updates",
+          "delay": "Delay",
+          "protect": "Block multiple deletions",
+          "diagnostics": "Diagnostic entities"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Choose existing, distinct labels."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "label": "Label only",
+        "or": "YAML or label",
+        "and": "YAML and label"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "healthy": {
+        "name": "Alexa Label Filter healthy"
+      }
+    },
+    "sensor": {
+      "exposed_entities": {
+        "name": "Alexa Label Filter exposed entities"
+      }
+    }
+  },
+  "issues": {
+    "incompatible": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Check Core compatibility and manual Alexa Smart Home setup. Retry loading the entry."
+    },
+    "fallback": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Native grants remain active! Check filter and mode in the installation guide, restart Core."
+    },
+    "policy": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Check labels, registries and active hook. Reload the integration."
+    },
+    "events": {
+      "title": "Alexa Label Filter – Action required",
+      "description": "Check Event Gateway and native authorization. Use manual discovery."
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Refresh diagnostics",
+      "description": "Refresh diagnostics."
+    },
+    "sync": {
+      "name": "Queue sync if enabled",
+      "description": "Queue sync if enabled."
+    },
+    "list_exposed": {
+      "name": "List exposed entity IDs",
+      "description": "List exposed entity IDs."
+    }
+  }
+}

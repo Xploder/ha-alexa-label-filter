@@ -1,0 +1,152 @@
+"""Manual Alexa label filter."""
+
+from homeassistant.core import SupportsResponse, callback
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import (
+    issue_registry as ir,
+    entity_registry as er,
+    device_registry as dr,
+    label_registry as lr,
+    start,
+)
+from homeassistant.helpers.service import async_register_admin_service
+from .const import DOMAIN, PLATFORMS
+from .exposure import labels_ready
+
+
+def issue(hass, key, present):
+    if present:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            key,
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=key,
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, key)
+
+
+class Runtime:
+    def __init__(self, hass, entry, hook):
+        self.hass = hass
+        self.entry = entry
+        self.hook = hook
+        self.listeners = set()
+        self.timer = None
+        self.count = 0
+        self.healthy = False
+        self.sync = None
+
+    def exposed(self):
+        return sorted(
+            eid for eid in er.async_get(self.hass).entities if self.hook.allowed(eid)
+        )
+
+    @callback
+    def refresh(self, *args):
+        self.timer = None
+        self.hook.error = None
+        try:
+            self.count = len(self.exposed())
+            self.healthy = (
+                self.hook.active
+                and labels_ready(self.hass, self.entry.options)
+                and not self.hook.error
+            )
+        except Exception:
+            self.count = 0
+            self.healthy = False
+            self.hook.error = "registry"
+        issue(self.hass, "policy", not self.healthy)
+        issue(
+            self.hass,
+            "events",
+            self.entry.options["auto"] and not (self.sync and self.hook.events),
+        )
+        for listener in tuple(self.listeners):
+            listener()
+
+    @callback
+    def changed(self, *args):
+        if not self.timer:
+            self.timer = self.hass.loop.call_later(0.5, self.refresh)
+        if self.sync and self.hass.is_running:
+            self.sync.schedule()
+
+    def close(self):
+        if self.timer:
+            self.timer.cancel()
+        self.hook.close()
+
+
+async def async_setup_entry(hass, entry):
+    try:
+        from .compatibility import Hook, UnsafeFilter
+    except ImportError as exc:
+        issue(hass, "incompatible", True)
+        raise ConfigEntryError("Alexa API unavailable") from exc
+    try:
+        hook = Hook(hass, entry.options)
+    except UnsafeFilter:
+        issue(hass, "fallback", True)
+        raise ConfigEntryError("Check Alexa YAML filter") from None
+    except Exception:
+        issue(hass, "incompatible", True)
+        raise ConfigEntryNotReady("Manual Alexa view missing or incompatible") from None
+    for key in ("fallback", "incompatible"):
+        issue(hass, key, False)
+    runtime = entry.runtime_data = Runtime(hass, entry, hook)
+    entry.async_on_unload(runtime.close)
+    if entry.options["auto"]:
+        try:
+            from .sync import Sync
+
+            runtime.sync = Sync(runtime)
+        except Exception:
+            runtime.sync = None
+    for event in (
+        er.EVENT_ENTITY_REGISTRY_UPDATED,
+        dr.EVENT_DEVICE_REGISTRY_UPDATED,
+        lr.EVENT_LABEL_REGISTRY_UPDATED,
+    ):
+        entry.async_on_unload(hass.bus.async_listen(event, runtime.changed))
+    entry.async_on_unload(start.async_at_started(hass, runtime.changed))
+    runtime.refresh()
+    if entry.options["diagnostics"]:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    async def handle(call):
+        if call.service == "list_exposed":
+            return {"entities": runtime.exposed()}
+        runtime.refresh()
+        if call.service == "sync" and runtime.sync:
+            runtime.sync.schedule(0)
+
+    for name in ("sync", "refresh", "list_exposed"):
+        async_register_admin_service(
+            hass,
+            DOMAIN,
+            name,
+            handle,
+            supports_response=SupportsResponse.ONLY
+            if name == "list_exposed"
+            else SupportsResponse.NONE,
+        )
+        entry.async_on_unload(
+            lambda name=name: hass.services.async_remove(DOMAIN, name)
+        )
+    return True
+
+
+async def async_unload_entry(hass, entry):
+    if entry.options[
+        "diagnostics"
+    ] and not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    if entry.runtime_data.sync:
+        await entry.runtime_data.sync.stop()
+    for key in ("policy", "events"):
+        issue(hass, key, False)
+    return True

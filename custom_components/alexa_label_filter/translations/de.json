@@ -1,0 +1,101 @@
+{
+  "title": "Alexa Label Filter",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alexa Label Filter",
+        "description": "Nur Label erfordert den exakten Sperrfilter *.*. YAML-Modi benötigen include_entities und stellen diese Freigaben beim Entladen wieder her. Geräte-Labels können mehrere Entitäten freigeben. Automatische Synchronisierung kann Geräte bei Alexa löschen.",
+        "data": {
+          "label": "Freigabe-Label",
+          "exclude": "Ausschluss-Label",
+          "mode": "Modus",
+          "devices": "Geräte-Labels einbeziehen",
+          "auto": "Alexa automatisch synchronisieren",
+          "delay": "Verzögerung",
+          "protect": "Mehrfachlöschungen sperren",
+          "diagnostics": "Diagnoseentitäten"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Wähle vorhandene, unterschiedliche Labels."
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alexa Label Filter",
+        "description": "Nur Label erfordert den exakten Sperrfilter *.*. YAML-Modi benötigen include_entities und stellen diese Freigaben beim Entladen wieder her. Geräte-Labels können mehrere Entitäten freigeben. Automatische Synchronisierung kann Geräte bei Alexa löschen.",
+        "data": {
+          "label": "Freigabe-Label",
+          "exclude": "Ausschluss-Label",
+          "mode": "Modus",
+          "devices": "Geräte-Labels einbeziehen",
+          "auto": "Alexa automatisch synchronisieren",
+          "delay": "Verzögerung",
+          "protect": "Mehrfachlöschungen sperren",
+          "diagnostics": "Diagnoseentitäten"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Wähle vorhandene, unterschiedliche Labels."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "label": "Nur Label",
+        "or": "YAML oder Label",
+        "and": "YAML und Label"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "healthy": {
+        "name": "Alexa Label Filter funktionsfähig"
+      }
+    },
+    "sensor": {
+      "exposed_entities": {
+        "name": "Alexa Label Filter freigegebene Entitäten"
+      }
+    }
+  },
+  "issues": {
+    "incompatible": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Prüfe Core-Kompatibilität und die manuelle Alexa-Konfiguration. Lade den Eintrag erneut."
+    },
+    "fallback": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Native Freigaben bleiben aktiv! Prüfe Filter und Modus laut Installationsanleitung und starte Core neu."
+    },
+    "policy": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Prüfe Labels, Registrierungen und Filterstatus. Lade die Integration neu."
+    },
+    "events": {
+      "title": "Alexa Label Filter – Handlungsbedarf",
+      "description": "Prüfe Event Gateway und native Autorisierung. Nutze die manuelle Gerätesuche."
+    }
+  },
+  "services": {
+    "refresh": {
+      "name": "Diagnose aktualisieren",
+      "description": "Diagnose aktualisieren."
+    },
+    "sync": {
+      "name": "Bei aktiver Synchronisierung Abgleich starten",
+      "description": "Bei aktiver Synchronisierung Abgleich starten."
+    },
+    "list_exposed": {
+      "name": "Freigegebene Entitäts-IDs auflisten",
+      "description": "Freigegebene Entitäts-IDs auflisten."
+    }
+  }
+}

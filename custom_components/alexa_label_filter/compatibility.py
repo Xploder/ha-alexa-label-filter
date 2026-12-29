@@ -59,8 +59,6 @@ class Hook:
             - {
                 "include_entities",
                 "exclude_entities",
-                "exclude_domains",
-                "exclude_entity_globs",
             }
         ):
             raise UnsafeFilter
@@ -99,3 +97,36 @@ class Hook:
         except Exception:
             self.error = "policy"
             return False
+
+    @property
+    def events(self):
+        try:
+            return bool(
+                self.config.should_report_state
+                and self.config.endpoint
+                and all(
+                    callable(getattr(reports, name, None))
+                    for name in (
+                        "async_send_add_or_update_message",
+                        "async_send_delete_message",
+                    )
+                )
+            )
+        except Exception:
+            return False
+
+    async def send(self, eid, delete):
+        if not self.events or not await self.config.async_get_access_token():
+            return 403
+        if not self.active or bool(self.adapter(eid)) == delete:
+            return 409
+        sender = (
+            reports.async_send_delete_message
+            if delete
+            else reports.async_send_add_or_update_message
+        )
+        response = await sender(self.hass, self.config, [eid])
+        response.release()
+        if response.status == 401:
+            self.config.async_invalidate_access_token()
+        return response.status

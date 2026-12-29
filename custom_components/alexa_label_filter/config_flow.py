@@ -1,0 +1,67 @@
+"""Single entry with reloadable options."""
+
+import probatio as vol
+from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
+from homeassistant.core import callback
+from homeassistant.helpers import selector as s, label_registry as lr
+from .const import DOMAIN
+from .exposure import labels_ready
+
+
+def form(flow, step, values, error=None):
+    default = lr.async_get(flow.hass).async_get_label_by_name("Alexa")
+    suggested = {"label": default.label_id} if default else {}
+    suggested.update(values)
+    schema = vol.Schema(
+        {
+            vol.Required("label"): s.LabelSelector(),
+            vol.Optional("exclude"): s.LabelSelector(),
+            vol.Required("mode", default="label"): s.SelectSelector(
+                {"options": ["label", "or", "and"], "translation_key": "mode"}
+            ),
+            vol.Required("devices", default=False): s.BooleanSelector(),
+            vol.Required("auto", default=False): s.BooleanSelector(),
+            vol.Required("delay", default=5): s.NumberSelector(
+                {"min": 1, "max": 120, "step": 1, "unit_of_measurement": "s"}
+            ),
+            vol.Required("protect", default=True): s.BooleanSelector(),
+            vol.Required("diagnostics", default=True): s.BooleanSelector(),
+        }
+    )
+    return flow.async_show_form(
+        step_id=step,
+        data_schema=flow.add_suggested_values_to_schema(schema, suggested),
+        errors={"base": error} if error else {},
+    )
+
+
+def valid(hass, data):
+    return labels_ready(hass, data) and data["label"] != data.get("exclude")
+
+
+class Flow(ConfigFlow, domain=DOMAIN):
+    async def async_step_user(self, user_input=None):
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        if user_input is not None and valid(self.hass, user_input):
+            return self.async_create_entry(
+                title="Alexa Label Filter", data={}, options=user_input
+            )
+        return form(self, "user", user_input or {}, "invalid" if user_input else None)
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return Options()
+
+
+class Options(OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None and valid(self.hass, user_input):
+            return self.async_create_entry(title="", data=user_input)
+        return form(
+            self,
+            "init",
+            user_input or self.config_entry.options,
+            "invalid" if user_input else None,
+        )
