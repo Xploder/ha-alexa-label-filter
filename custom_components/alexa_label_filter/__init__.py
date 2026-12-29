@@ -126,9 +126,20 @@ class Runtime:
     @callback
     def changed(self, event=None):
         if getattr(event, "event_type", None) == er.EVENT_ENTITY_REGISTRY_UPDATED:
-            if event.data.get("old_entity_id") or event.data.get("action") in (
-                "create",
-                "remove",
+            if (
+                {
+                    "aliases",
+                    "name",
+                    "original_name",
+                    "device_id",
+                    "next_name_part",
+                }.intersection(event.data.get("changes", {}))
+                or event.data.get("old_entity_id")
+                or event.data.get("action")
+                in (
+                    "create",
+                    "remove",
+                )
             ):
                 self.hook.apply_metadata(self.entry.data.get("overrides", {}))
             if (old := event.data.get("old_entity_id")) and (
@@ -147,6 +158,8 @@ class Runtime:
                     },
                 )
 
+        elif getattr(event, "event_type", None) == dr.EVENT_DEVICE_REGISTRY_UPDATED:
+            self.hook.apply_metadata(self.entry.data.get("overrides", {}))
         if not self.timer:
             self.timer = self.hass.loop.call_later(0.5, self.refresh)
         if self.sync and self.hass.state is CoreState.running:

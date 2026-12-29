@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels **without restarting Home Assistant**. Amazon’s device list may take longer to update.
 
-**Experimental 0.3.0 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.4.0.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
@@ -48,12 +48,29 @@ YAML modes also accept disjoint exclude_entities. Device inheritance and automat
 
 Open **Settings → Devices & services → Alexa Label Filter → Configure**. Choose a task directly from the menu. Use **Filter and sync settings** to change labels, access rules or automatic updates.
 
-- **Edit Alexa name and category** lists devices by Alexa name and entity ID. Select one, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Clear either field to inherit its YAML value or Core default. Reset clears both overrides.
+- **Edit Alexa name and category** lists devices by Alexa name and entity ID. Select one, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Select the Alexa-only source to type a custom name. Clear the category to inherit its YAML value or Core default. Reset clears both overrides.
 - **Set a category for multiple devices** lets you select several exposed entities, such as all your exterior blinds. Review the current and proposed category for each device before confirming. The change preserves individual names and exposure rules.
 - **Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Uncheck entries you want to skip, then confirm. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).
 - **Review exposure and blocked entities** groups candidates by label, YAML and blocking reason. It shows the names and categories Home Assistant would send and flags duplicate names among exposed devices. Pick a device at the bottom of the overview to edit it. The Alexa app may retain local customizations.
 
 Editing an Alexa name leaves the Home Assistant entity ID and access rules intact. With automatic updates off, ask Alexa to discover devices after editing.
+
+### Use native voice assistant aliases
+
+Without an explicit UI or YAML name, Alexa follows the first Home Assistant alias. If you have enabled the default entity name, that name can occupy the first position. Existing UI and YAML names keep their precedence on upgrade. Alexa receives one discovery name per device.
+
+Open **Configure → Edit Alexa name and category** and select a name source.
+
+| Source | Behavior |
+| --- | --- |
+| Follow the first Home Assistant alias | Follows the first list entry even when a YAML name exists. |
+| Choose a specific alias for Alexa | Pick an alias without changing its position for other assistants. A text alias is matched by its exact text. The starred default follows entity name changes. |
+| Use an Alexa-only name | Enter a separate name for the manual Alexa skill. |
+| Use YAML if available, otherwise the first alias | Removes the per-device name preference. |
+
+For a soundbar called `HW-Q70R`, add `Soundbar` under the entity's voice assistant settings. If the default is first, choose the specific alias `Soundbar` in the integration. The default name remains first for other assistants.
+
+The overview shows the source beside each exposed name. **HA 2** means the second alias, **★** marks the dynamic default, and **UI** marks an Alexa-only name. If a selected alias disappears or is renamed, **⚠** indicates fallback to the first alias. Select the new alias to follow its text. To change the shared order for multiple entities, see [alias migration](docs/MIGRATION.md#move-existing-alexa-names-to-shared-aliases).
 
 ## Back up and restore settings
 

@@ -4,6 +4,16 @@ Back up your YAML and record the exposed entity IDs, Alexa groups and routines. 
 
 **Keep automatic Alexa updates off throughout migration.** Review the device list before asking Alexa to discover devices.
 
+## Move existing Alexa names to shared aliases
+
+This optional wizard changes Home Assistant's shared entity registry. The normal name editor only changes the manual Alexa skill. Choose the editor if other assistants should keep their current first alias.
+
+1. Make a full Home Assistant backup. The integration JSON backup saves the source preference and selected alias, but cannot restore the shared alias list. Version 0.4 accepts older version 1 backups and exports version 2.
+2. Open **Configure → Use existing Alexa names as Home Assistant aliases**. The wizard lists registered entities with a UI or YAML name, including devices currently blocked from Alexa. A UI name takes priority over YAML.
+3. Review the current and proposed first alias for each entity. Select only the entries you want to migrate and confirm. If the preview has changed, open it again.
+4. An existing matching alias moves to the front. Other aliases retain their relative order, including the dynamic default when present. The integration removes the selected UI name and follows the first alias even if a YAML name remains. Categories, label assignments and YAML files stay unchanged.
+5. Check the exposure overview and test discovery. If interrupted, inspect the shared aliases before retrying. To undo, restore the previous alias order in each entity's voice assistant settings and restore the previous name source or integration backup.
+
 ## Import Alexa names and categories
 
 This import works in every filter mode, including **Label only**. The separate label assignment wizard reads `filter.include_entities`. You do not need to restore that list to copy names.

@@ -8,6 +8,14 @@ from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import selector as s
 from homeassistant.helpers.importlib import async_import_module
 
+from .aliases import (
+    aliases,
+    migration_candidates,
+    name_summary,
+    promote,
+    resolve,
+    selected_index,
+)
 from .backup import export_settings, parse_settings
 from .const import DOMAIN
 from .exposure import GRANTS, labels_ready
@@ -98,6 +106,8 @@ class Flow(ConfigFlow, domain=DOMAIN):
 
 class Options(OptionsFlowWithReload):
     candidates: dict
+    alias_plan: dict
+    alias_snapshot: list
     missing: dict
     removals: tuple
 
@@ -108,7 +118,7 @@ class Options(OptionsFlowWithReload):
         self.runtime = runtime
         self.overrides = dict(self.config_entry.data.get("overrides", {}))
         self.saved = dict(self.config_entry.options)
-        tasks = ["choose", "bulk", "overview", "import_yaml"]
+        tasks = ["choose", "bulk", "overview", "import_yaml", "migrate_aliases"]
         if self.saved["mode"] == "or":
             tasks.append("migrate")
         if self.runtime.sync:
@@ -315,31 +325,78 @@ class Options(OptionsFlowWithReload):
         hook = self.runtime.hook
         saved = self.overrides.get(self.uid, {})
         yaml = hook.yaml.get(self.eid, {})
+        pairs = aliases(self.hass, entry)
+        error = None
         if user_input is not None:
+            if self.alias_snapshot != pairs:
+                return self.async_abort(reason="changed")
             fields = {}
             name = user_input.get("name", "").strip()
-            if name:
-                fields["name"] = name
-            if category := user_input.get("display_categories"):
-                fields["display_categories"] = category
+            mode = user_input.get("source", "custom" if name else "auto")
             if user_input.get("reset"):
-                fields = {}
-            if (
-                not fields.get("name")
-                or hook.valid_name(name)
-                or name == saved.get("name")
-            ):
+                mode = "auto"
+            elif category := user_input.get("display_categories"):
+                fields["display_categories"] = category
+            if mode == "custom":
+                if hook.valid_name(name) or name == saved.get("name"):
+                    fields["name"] = name
+                else:
+                    error = {"name": "bad_name"}
+            elif mode == "first":
+                fields["alias_mode"] = "first"
+            elif mode == "selected":
+                if "alias" not in user_input:
+                    error = {"alias": "select_alias"}
+                else:
+                    raw, text = pairs[int(user_input["alias"])]
+                    if raw is er.COMPUTED_NAME:
+                        fields["alias_mode"] = "computed"
+                    else:
+                        fields.update(alias_mode="selected", alias=text)
+            if not error:
                 updated = self.overrides.copy()
                 if fields:
                     updated[self.uid] = fields
                 else:
                     updated.pop(self.uid, None)
                 return self.save_metadata(updated)
+        self.alias_snapshot = pairs
+        choices: list[s.SelectOptionDict] = [
+            {
+                "value": str(i),
+                "label": f"{i + 1} · {text}"
+                + (" ★" if raw is er.COMPUTED_NAME else ""),
+            }
+            for i, (raw, text) in enumerate(pairs)
+        ]
+        suggested = {
+            k: v for k, v in saved.items() if k in ("name", "display_categories")
+        }
+        if "name" in saved:
+            suggested["source"] = "custom"
+        elif saved.get("alias_mode") in ("selected", "computed"):
+            suggested["source"] = "selected"
+            index = selected_index(pairs, saved)
+            if index is not None:
+                suggested["alias"] = str(index)
+        else:
+            suggested["source"] = saved.get(
+                "alias_mode", "auto" if "name" in yaml else "first"
+            )
         categories = hook.categories()
         if (existing := saved.get("display_categories")) and existing not in categories:
             categories.append(existing)
         schema = vol.Schema(
             {
+                vol.Optional("source"): s.SelectSelector(
+                    {
+                        "options": ["first", "selected", "custom", "auto"],
+                        "translation_key": "source",
+                    }
+                ),
+                vol.Optional("alias"): s.SelectSelector(
+                    {"options": choices, "mode": s.SelectSelectorMode.DROPDOWN}
+                ),
                 vol.Optional("name"): s.TextSelector(),
                 vol.Optional("display_categories"): s.SelectSelector(
                     {"options": categories, "mode": s.SelectSelectorMode.DROPDOWN}
@@ -351,17 +408,67 @@ class Options(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="edit",
             data_schema=self.add_suggested_values_to_schema(
-                schema, user_input if user_input is not None else saved
+                schema, user_input if user_input is not None else suggested
             ),
-            errors={"name": "bad_name"} if user_input is not None else {},
+            errors=error or {},
             description_placeholders={
                 "entity": self.eid,
                 **hook.device_details(self.eid),
+                "aliases": " · ".join(safe_text(choice["label"]) for choice in choices),
+                "source": resolve(self.hass, entry, saved, yaml)[1],
                 "name": safe_text(info.get("name", "—")),
                 "category": ", ".join(info.get("categories", [])) or "—",
                 "yaml_name": safe_text(yaml.get("name", "—")),
                 "yaml_category": yaml.get("display_categories", "—"),
             },
+        )
+
+    async def async_step_migrate_aliases(self, user_input=None):
+        if not self.current():
+            return self.async_abort(reason="changed")
+        candidates = migration_candidates(
+            self.hass, self.overrides, self.runtime.hook.yaml
+        )
+        if user_input is not None:
+            if (
+                not user_input["confirm"]
+                or not user_input["entities"]
+                or candidates != self.alias_plan
+            ):
+                return self.async_abort(reason="changed")
+            registry = er.async_get(self.hass)
+            updated = self.overrides.copy()
+            for eid in set(user_input["entities"]):
+                uid, name, pairs = candidates[eid]
+                new = promote(name, pairs)
+                if new != [raw for raw, _ in pairs]:
+                    registry.async_update_entity(eid, aliases=new)
+                fields = dict(updated.get(uid, {}))
+                fields.pop("name", None)
+                fields["alias_mode"] = "first"
+                updated[uid] = fields
+            return self.save_metadata(updated)
+        if not candidates:
+            return self.async_abort(reason="empty")
+        self.alias_plan = candidates
+        choices: list[s.SelectOptionDict] = [
+            {"value": eid, "label": f"{eid} · {pairs[0][1]} → {name}"}
+            for eid, (_, name, pairs) in sorted(candidates.items())
+        ]
+        return self.async_show_form(
+            step_id="migrate_aliases",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("entities"): s.SelectSelector(
+                        {
+                            "options": choices,
+                            "multiple": True,
+                            "mode": s.SelectSelectorMode.LIST,
+                        }
+                    ),
+                    vol.Required("confirm", default=False): s.BooleanSelector(),
+                }
+            ),
         )
 
     async def async_step_import_yaml(self, user_input=None):
@@ -468,7 +575,14 @@ class Options(OptionsFlowWithReload):
                 info = details.get(eid)
                 row = f"`{eid}`"
                 if info:
-                    row += f" · {safe_text(info['name'])} · {', '.join(info['categories'])}"
+                    entry = er.async_get(self.hass).entities[eid]
+                    source = resolve(
+                        self.hass,
+                        entry,
+                        self.overrides.get(entry.id, {}),
+                        self.runtime.hook.yaml.get(eid, {}),
+                    )[1]
+                    row += f" · {safe_text(info['name'])} [{source}] · {', '.join(info['categories'])}"
                 rows.append(row)
             values[key] = "\n\n".join(rows) or "—"
         return self.async_show_form(
@@ -518,7 +632,7 @@ class Options(OptionsFlowWithReload):
         for uid, fields in sorted(self.replacements.items()):
             entry = registry.async_get(uid)
             rows.append(
-                f"{entry.entity_id if entry else '? ' + uid} · {safe_text(fields.get('name', '—'))} · {fields.get('display_categories', '—')}"
+                f"{entry.entity_id if entry else '? ' + uid} · {safe_text(name_summary(fields))} · {fields.get('display_categories', '—')}"
             )
         removed = []
         for uid in sorted(self.overrides.keys() - self.replacements.keys()):
@@ -608,7 +722,7 @@ class Options(OptionsFlowWithReload):
         choices: list[s.SelectOptionDict] = [
             {
                 "value": uid,
-                "label": f"{fields.get('name', '—')} · {fields.get('display_categories', '—')} · {uid}",
+                "label": f"{name_summary(fields)} · {fields.get('display_categories', '—')} · {uid}",
             }
             for uid, fields in sorted(missing.items())
         ]

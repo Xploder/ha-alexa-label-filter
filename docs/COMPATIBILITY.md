@@ -3,8 +3,8 @@
 | Core | Evidence |
 | --- | --- |
 | 2025.12.0, 2026.6.0 | Source comparison only. Older schema and setup have not been qualified. |
-| 2026.12.3 | Minimum tested. 47 tests passed, 94% statement coverage, exposure.py 100% statement coverage. |
-| 2026.12.4 | Stable at inspection. 47 tests passed. |
+| 2026.12.3 | Minimum tested. 52 tests passed, 94% statement coverage, exposure.py 100% statement coverage. |
+| 2026.12.4 | Stable at inspection. 52 tests passed. |
 | dev | Source reviewed. No runtime qualification. |
 | Beta | CI follows the latest prerelease when newer than stable. No local beta run. |
 

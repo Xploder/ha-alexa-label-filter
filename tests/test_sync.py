@@ -182,3 +182,18 @@ async def test_unavailable_stays_known(sync, hass):
     hass.states.async_set("switch.desk", "on")
     await sync.run()
     assert sync.post.call_count == 2
+
+
+async def test_alias_metadata_delta(hass, sync):
+    reg = er.async_get(hass)
+    reg.async_update_entity("switch.desk", aliases=["Stereo", "TV"])
+    await sync.run()
+    reg.async_update_entity("switch.desk", aliases=["Stereo", "Receiver"])
+    await sync.run()
+    assert sync.post.call_count == 1
+    reg.async_update_entity("switch.desk", aliases=["Receiver", "Stereo"])
+    await sync.run()
+    assert sync.post.call_count == 2
+    event = sync.post.call_args.kwargs["json"]["event"]
+    assert event["header"]["name"] == "AddOrUpdateReport"
+    assert event["payload"]["endpoints"][0]["friendlyName"] == "Receiver"

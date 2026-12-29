@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · 0.4.0.dev0
+
+- Show ordered Home Assistant aliases and the effective name source in English and German.
+- Follow the first alias, select a specific alias, keep a separate Alexa name or inherit YAML.
+- Preview and migrate selected UI and YAML names to shared first aliases.
+- Store alias preferences in version 2 JSON backups and accept version 1 backups.
+
 ## 0.3.0
 
 ### Backups and device details

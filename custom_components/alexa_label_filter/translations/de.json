@@ -46,7 +46,8 @@
           "backup": "Einstellungen sichern",
           "restore": "Einstellungen wiederherstellen",
           "history": "Synchronisierungsprotokoll",
-          "orphans": "Verwaiste Einstellungen prüfen"
+          "orphans": "Verwaiste Einstellungen prüfen",
+          "migrate_aliases": "Alexa-Namen als Home-Assistant-Aliase übernehmen"
         }
       },
       "confirm": {
@@ -64,11 +65,18 @@
       },
       "edit": {
         "title": "Alexa-Name und Kategorie",
-        "description": "**{entity}**\n\nAktuelle Werte für die Gerätesuche · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nEin leeres Feld verwendet YAML oder den Standard von Home Assistant. Die Kategorie ändert nur die Darstellung. Freigabe und Funktionen bleiben gleich.\n\n**An Alexa gemeldete Funktionen**\n\n{capabilities}\n\nAlexa-ID · {endpoint}\n\nAbrufbare Eigenschaften · {readable}\n\nFür automatische Statusmeldungen vorgesehen · {reported}",
+        "description": "**{entity}**\n\nAlexa · {name} · {category}\n\nNamensquelle · {source}\n\n**Home-Assistant-Aliase**\n\n{aliases}\n\nHA + Zahl · Position des Alias. ★ · Standardname. UI · eigener Alexa-Name. ⚠ · gewählter Alias fehlt, erster Alias wird verwendet.\n\nYAML · {yaml_name} · {yaml_category}\n\n**An Alexa gemeldete Funktionen**\n\n{capabilities}\n\nAlexa-ID · {endpoint}\n\nAbrufbare Eigenschaften · {readable}\n\nFür automatische Statusmeldungen vorgesehen · {reported}",
         "data": {
-          "name": "Alexa-Name",
+          "name": "Eigener Alexa-Name",
           "display_categories": "Alexa-Anzeigekategorie",
-          "reset": "Beide Felder auf YAML oder Standard zurücksetzen"
+          "reset": "Beide Felder auf YAML oder Standard zurücksetzen",
+          "source": "Namensquelle",
+          "alias": "Bestimmter Alias"
+        },
+        "data_description": {
+          "source": "Nur die gewählte Quelle zählt. Gemeinsame Aliase werden hier nicht geändert.",
+          "alias": "Nur für die Auswahl eines bestimmten Alias. Beim Umsortieren bleibt der gewählte Text maßgeblich.",
+          "name": "Nur bei einem eigenen Namen für Alexa erforderlich."
         }
       },
       "import_yaml": {
@@ -88,7 +96,7 @@
       },
       "overview": {
         "title": "Alexa-Freigaben",
-        "description": "Freigegeben · {exposed} von {total} Entitäten\n\n**Doppelte Alexa-Namen**\n\n{duplicates}\n\n**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}",
+        "description": "Freigegeben · {exposed} von {total} Entitäten\n\nHA + Zahl · Position des Alias. ★ · Standardname. UI · eigener Alexa-Name. ⚠ · gewählter Alias fehlt, erster Alias wird verwendet.\n\n**Doppelte Alexa-Namen**\n\n{duplicates}\n\n**Freigegeben über Entitätslabel**\n\n{label}\n\n**Freigegeben über Gerätelabel**\n\n{device}\n\n**Freigegeben über YAML**\n\n{yaml}\n\n**Freigegeben über YAML und Label**\n\n{both}\n\n**Gesperrt · Zustand fehlt**\n\n{missing}\n\n**Gesperrt · ausgeblendet**\n\n{hidden}\n\n**Gesperrt · deaktiviert oder Gerät fehlt**\n\n{disabled}\n\n**Gesperrt · explizit ausgeschlossen**\n\n{excluded}\n\n**Gesperrt · Filterregel oder fehlender Registereintrag**\n\n{policy}\n\n**Gesperrt · Gerät oder Sprache nicht unterstützt**\n\n{unsupported}",
         "data": {
           "entity": "Gerät bearbeiten (optional)"
         }
@@ -124,7 +132,7 @@
       },
       "backup": {
         "title": "Einstellungen sichern",
-        "description": "Kopiere den vollständigen Text in eine private JSON-Datei. Sie enthält Filter- und Synchronisierungsoptionen, Register-IDs, UI-Namen und Kategorien. YAML, Zugangsdaten und Label-Zuweisungen bleiben außen vor. Änderungen am Text werden verworfen.",
+        "description": "Kopiere den vollständigen Text in eine private JSON-Datei. Sie enthält Filter- und Synchronisierungsoptionen, Register-IDs, UI-Namen und Kategorien. YAML, Zugangsdaten und Label-Zuweisungen bleiben außen vor. Änderungen am Text werden verworfen. Die Wahl der Namensquelle wird gesichert. Gemeinsame Aliase erfordern ein Home-Assistant-Backup.",
         "data": {
           "json": "JSON kopieren"
         }
@@ -154,6 +162,14 @@
       "history": {
         "title": "Synchronisierungsprotokoll",
         "description": "Letzte 20 Durchläufe seit dem Laden. UTC · Ergebnis · gesendet / gelöscht / ausstehend\n\n{items}\n\n**Ergebnisse**\n\nok · Abgeschlossen. stale oder http_409 · Auswahl geändert. Geräte prüfen und erneut synchronisieren.\n\nprotected · Labels und blockierte Löschungen prüfen. unavailable · Gateway-Konfiguration prüfen.\n\nhttp_401 oder http_403 · Skill-Autorisierung prüfen. http_429 · Anfragelimit erreicht, bitte warten. http_5xx · Netzwerk- oder Gateway-Fehler. Später erneut versuchen.\n\nsync · Integrationsdiagnose und Core-Kompatibilität prüfen. Andere HTTP-Codes weisen auf eine abgelehnte Anfrage hin."
+      },
+      "migrate_aliases": {
+        "title": "Alexa-Namen als Home-Assistant-Aliase übernehmen",
+        "description": "Wähle die Alexa-Namen, die zum ersten Alias werden sollen. Das betrifft auch andere Sprachassistenten. Vorhandene Aliase bleiben erhalten, ein passender Alias rückt nach vorn. Alexa folgt danach dem ersten Alias. Der bisherige UI-Name wird entfernt und der YAML-Name ignoriert. Kategorien, Freigaben und YAML-Dateien bleiben unverändert. Erstelle vorher ein Home-Assistant-Backup.",
+        "data": {
+          "entities": "Entität · bisheriger erster Alias → neuer erster Alias",
+          "confirm": "Gemeinsame Aliase der ausgewählten Entitäten ändern"
+        }
       }
     },
     "error": {
@@ -167,7 +183,8 @@
       "invalid_mode": "Wähle einen gültigen Freigabemodus.",
       "bad_name": "Verwende 1–128 druckbare Zeichen, die Alexa unterstützt.",
       "select_one": "Wähle mindestens eine Entität aus.",
-      "bad_backup": "Ungültige Sicherung. Prüfe JSON, Version und unterstützte Werte."
+      "bad_backup": "Ungültige Sicherung. Prüfe JSON, Version und unterstützte Werte.",
+      "select_alias": "Wähle unten einen Alias aus."
     },
     "abort": {
       "changed": "Abgebrochen. Prüfe Optionen und Vorschau erneut.",
@@ -183,6 +200,14 @@
         "label": "Nur Label",
         "or": "YAML oder Label",
         "and": "YAML und Label"
+      }
+    },
+    "source": {
+      "options": {
+        "first": "Dem ersten Home-Assistant-Alias folgen",
+        "selected": "Bestimmten Alias für Alexa auswählen",
+        "custom": "Eigenen Namen nur für Alexa verwenden",
+        "auto": "YAML verwenden, sonst den ersten Alias"
       }
     }
   },

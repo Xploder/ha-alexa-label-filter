@@ -17,11 +17,16 @@ OPTIONS = {
     vol.Required("protect"): bool,
     vol.Required("diagnostics"): bool,
 }
-FIELDS = {"name": str, "display_categories": str}
+FIELDS = {
+    "name": str,
+    "display_categories": str,
+    "alias_mode": vol.In(["first", "selected", "computed"]),
+    "alias": str,
+}
 SCHEMA = vol.Schema(
     {
         vol.Required("format"): DOMAIN,
-        vol.Required("version"): 1,
+        vol.Required("version"): vol.In([1, 2]),
         vol.Required("options"): OPTIONS,
         vol.Required("overrides"): {vol.Match(r"^[0-9a-f]{32}$"): FIELDS},
     }
@@ -31,7 +36,7 @@ SCHEMA = vol.Schema(
 def export_settings(options, overrides):
     data = {
         "format": DOMAIN,
-        "version": 1,
+        "version": 2,
         "options": {key: value for key, value in options.items() if key in OPTIONS},
         "overrides": {
             uid: {k: v for k, v in fields.items() if k in FIELDS}
@@ -56,9 +61,15 @@ def parse_settings(raw):
     if type(data["version"]) is not int or type(delay) is bool or not 1 <= delay <= 120:
         raise ValueError
     for fields in data["overrides"].values():
+        if ("alias" in fields) != (fields.get("alias_mode") == "selected") or (
+            "alias_mode" in fields and ("name" in fields or data["version"] == 1)
+        ):
+            raise ValueError
         if not fields or any(
-            not v.strip() or not v.isprintable() or len(v) > 128
-            for v in fields.values()
+            not v.strip()
+            or not v.isprintable()
+            or len(v) > (1000000 if key == "alias" else 128)
+            for key, v in fields.items()
         ):
             raise ValueError
         if "display_categories" in fields and not re.fullmatch(

@@ -473,7 +473,7 @@ async def test_invalid_backup(hass):
     for invalid in (
         "{}",
         "invalid",
-        json.dumps({**data, "version": 2}),
+        json.dumps({**data, "version": 3}),
         json.dumps({**data, "options": {**data["options"], "auto": "false"}}),
         json.dumps({**data, "overrides": {"z" * 32: {"name": "Other"}}}),
         json.dumps({**data, "overrides": {"b" * 32: {"name": " "}}}),
@@ -554,4 +554,156 @@ async def test_restore_clears_and_checks_filter(hass):
     await configure(flow, {"json": original})
     await configure(flow, {"confirm": True})
     assert not entry.data["overrides"]
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def edit_device(hass, entry):
+    choose = await manage(hass, entry, "choose")
+    return await hass.config_entries.options.async_configure(
+        choose["flow_id"], {"entity": "switch.desk"}
+    )
+
+
+async def test_alias_choice(hass):
+    import json
+
+    from custom_components.alexa_label_filter.backup import parse_settings
+
+    config = locate(hass)
+    yaml = config._config["entity_config"] = {
+        "switch.desk": {"name": "Old", "display_categories": "SWITCH"}
+    }
+    reg = er.async_get(hass)
+    eid = "switch.desk"
+    original = [er.COMPUTED_NAME, "Soundbar", "Television"]
+    reg.async_update_entity(eid, aliases=original)
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    edit = await edit_device(hass, entry)
+    assert edit["description_placeholders"]["source"] == "YAML"
+    assert "Soundbar" in edit["description_placeholders"]["aliases"]
+    flow = edit["flow_id"]
+    assert (await configure(flow, {"source": "selected"}))["errors"] == {
+        "alias": "select_alias"
+    }
+    await configure(flow, {"source": "selected", "alias": "1"})
+    assert reg.async_get(eid).aliases == original
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Soundbar"
+    raw = await export_json(hass, entry)
+    assert parse_settings(raw)[1] == entry.data["overrides"]
+    assert json.loads(raw)["version"] == 2
+    reg.async_update_entity(eid, aliases=["Television", er.COMPUTED_NAME, "Soundbar"])
+    await hass.async_block_till_done()
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Soundbar"
+    overview = await manage(hass, entry, "overview")
+    assert "[HA 3]" in overview["description_placeholders"]["label"]
+    await configure(overview["flow_id"], {})
+    reg.async_update_entity(eid, aliases=["Television", er.COMPUTED_NAME])
+    await hass.async_block_till_done()
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Television"
+    edit = await edit_device(hass, entry)
+    assert "⚠" in edit["description_placeholders"]["source"]
+    await configure(edit["flow_id"], {"source": "first"})
+    reg.async_update_entity(eid, aliases=["Speakers", "TV"])
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Speakers"
+    assert yaml[eid]["name"] == "Old"
+    edit = await edit_device(hass, entry)
+    await configure(edit["flow_id"], {"source": "auto"})
+    assert config.entity_config == yaml
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_alias_migration(hass):
+    reg = second_device(hass)
+    eid = "switch.desk"
+    config = locate(hass)
+    yaml = config._config["entity_config"] = {
+        eid: {"name": "Previous"},
+        "switch.second": {"name": "Another"},
+    }
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    edit = await edit_device(hass, entry)
+    await configure(
+        edit["flow_id"],
+        {"source": "custom", "name": "Study", "display_categories": "LIGHT"},
+    )
+    old = ["Desk", er.COMPUTED_NAME, "Study", "Lamp"]
+    reg.async_update_entity(eid, aliases=old)
+    preview = await manage(hass, entry, "migrate_aliases")
+    assert "Desk → Study" in import_labels(preview)
+    assert "Another" in import_labels(preview)
+    assert reg.async_get(eid).aliases == old
+    change = {"entities": [eid], "confirm": True}
+    reg.async_update_entity(eid, aliases=[*old, "Room"])
+    assert (await configure(preview["flow_id"], change))["reason"] == "changed"
+    preview = await manage(hass, entry, "migrate_aliases")
+    await configure(preview["flow_id"], change)
+    assert reg.async_get(eid).aliases == [
+        "Study",
+        "Desk",
+        er.COMPUTED_NAME,
+        "Lamp",
+        "Room",
+    ]
+    assert reg.async_get("switch.second").aliases == [er.COMPUTED_NAME]
+    assert entry.data["overrides"][reg.async_get(eid).id] == {
+        "alias_mode": "first",
+        "display_categories": "LIGHT",
+    }
+    assert yaml[eid]["name"] == "Previous"
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    reg.async_update_entity(eid, aliases=["Office"])
+    assert config.entity_config[eid] == {"display_categories": "LIGHT"}
+    assert config.should_expose(eid)
+    assert (await manage(hass, entry, "import_yaml"))["step_id"] == "import_yaml"
+    preview = await manage(hass, entry, "migrate_aliases")
+    assert "Study" not in import_labels(preview)
+    await configure(
+        preview["flow_id"], {"entities": ["switch.second"], "confirm": True}
+    )
+    assert reg.async_get("switch.second").aliases == ["Another", er.COMPUTED_NAME]
+    assert (await manage(hass, entry, "migrate_aliases"))["reason"] == "empty"
+    assert (await manage(hass, entry, "import_yaml"))["reason"] == "no_import"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_computed_alias_and_stale_picker(hass):
+    reg = er.async_get(hass)
+    eid = "switch.desk"
+    reg.async_update_entity(eid, name="Receiver", aliases=["Speaker", er.COMPUTED_NAME])
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    edit = await edit_device(hass, entry)
+    reg.async_update_entity(eid, name="Stereo")
+    choice = {"source": "selected", "alias": "1"}
+    assert (await configure(edit["flow_id"], choice))["reason"] == "changed"
+    edit = await edit_device(hass, entry)
+    await configure(edit["flow_id"], choice)
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Stereo"
+    reg.async_update_entity(eid, name="Living room")
+    await hass.async_block_till_done()
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Living room"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_legacy_name_backup_and_alias_cancel(hass):
+    import json
+
+    entry = await setup_editor(hass)
+    configure = hass.config_entries.options.async_configure
+    uid = er.async_get(hass).async_get("switch.desk").id
+    backup = json.loads(await export_json(hass, entry))
+    backup.update(version=1, overrides={uid: {"name": "Stereo"}})
+    flow = (await manage(hass, entry, "restore"))["flow_id"]
+    await configure(flow, {"json": json.dumps(backup)})
+    await configure(flow, {"confirm": True})
+    preview = await manage(hass, entry, "migrate_aliases")
+    result = await configure(
+        preview["flow_id"], {"entities": ["switch.desk"], "confirm": False}
+    )
+    assert result["reason"] == "changed"
+    assert er.async_get(hass).async_get("switch.desk").aliases == [er.COMPUTED_NAME]
+    assert (await request(hass))["endpoints"][0]["friendlyName"] == "Stereo"
+    assert entry.data["overrides"] == backup["overrides"]
     await hass.config_entries.async_unload(entry.entry_id)

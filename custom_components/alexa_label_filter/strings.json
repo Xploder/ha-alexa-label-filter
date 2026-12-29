@@ -46,7 +46,8 @@
           "backup": "Back up settings",
           "restore": "Restore settings",
           "history": "Sync history",
-          "orphans": "Review orphaned settings"
+          "orphans": "Review orphaned settings",
+          "migrate_aliases": "Use existing Alexa names as Home Assistant aliases"
         }
       },
       "confirm": {
@@ -64,11 +65,18 @@
       },
       "edit": {
         "title": "Alexa name and category",
-        "description": "**{entity}**\n\nCurrent discovery values · {name} · {category}\n\nYAML · {yaml_name} · {yaml_category}\n\nClear a field to use YAML or the Home Assistant default. Category changes the display only. Access and capabilities stay unchanged.\n\n**Functions reported to Alexa**\n\n{capabilities}\n\nAlexa endpoint · {endpoint}\n\nReadable properties · {readable}\n\nProperties supporting proactive reports · {reported}",
+        "description": "**{entity}**\n\nAlexa · {name} · {category}\n\nName source · {source}\n\n**Home Assistant aliases**\n\n{aliases}\n\nHA + number · alias position. ★ · default entity name. UI · Alexa-only name. ⚠ · selected alias missing, using the first alias.\n\nYAML · {yaml_name} · {yaml_category}\n\n**Functions reported to Alexa**\n\n{capabilities}\n\nAlexa endpoint · {endpoint}\n\nReadable properties · {readable}\n\nProperties supporting proactive reports · {reported}",
         "data": {
-          "name": "Alexa name",
+          "name": "Alexa-only name",
           "display_categories": "Alexa display category",
-          "reset": "Reset both fields to YAML or defaults"
+          "reset": "Reset both fields to YAML or defaults",
+          "source": "Name source",
+          "alias": "Specific alias"
+        },
+        "data_description": {
+          "source": "Only the chosen source is used. This does not change shared aliases.",
+          "alias": "Select an alias only when using a specific alias. The selection follows its text when reordered.",
+          "name": "Only used with an Alexa-only name."
         }
       },
       "import_yaml": {
@@ -88,7 +96,7 @@
       },
       "overview": {
         "title": "Alexa exposure",
-        "description": "Exposed · {exposed} of {total} candidates\n\n**Duplicate Alexa names**\n\n{duplicates}\n\n**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}",
+        "description": "Exposed · {exposed} of {total} candidates\n\nHA + number · alias position. ★ · default entity name. UI · Alexa-only name. ⚠ · selected alias missing, using the first alias.\n\n**Duplicate Alexa names**\n\n{duplicates}\n\n**Exposed by entity label**\n\n{label}\n\n**Exposed by device label**\n\n{device}\n\n**Exposed by YAML**\n\n{yaml}\n\n**Exposed by YAML and label**\n\n{both}\n\n**Blocked · missing state**\n\n{missing}\n\n**Blocked · hidden**\n\n{hidden}\n\n**Blocked · disabled or missing device**\n\n{disabled}\n\n**Blocked · explicit exclusion**\n\n{excluded}\n\n**Blocked · policy or missing registry entry**\n\n{policy}\n\n**Blocked · unsupported device or locale**\n\n{unsupported}",
         "data": {
           "entity": "Edit a device (optional)"
         }
@@ -124,7 +132,7 @@
       },
       "backup": {
         "title": "Back up settings",
-        "description": "Copy the full text to a private JSON file. It contains filter and sync options, registry IDs, UI names and categories. YAML, credentials and label assignments are excluded. Editing this text has no effect.",
+        "description": "Copy the full text to a private JSON file. It contains filter and sync options, registry IDs, UI names and categories. YAML, credentials and label assignments are excluded. Editing this text has no effect. Alias preferences are included. Shared aliases require a Home Assistant backup.",
         "data": {
           "json": "Copy JSON"
         }
@@ -154,6 +162,14 @@
       "history": {
         "title": "Sync history",
         "description": "Last 20 runs since loading. UTC · result · sent / deleted / pending\n\n{items}\n\n**Results**\n\nok · Completed. stale or http_409 · Selection changed. Check devices and sync again.\n\nprotected · Check labels and blocked deletions. unavailable · Check gateway configuration.\n\nhttp_401 or http_403 · Check skill authorization. http_429 · Wait for the rate limit to clear. http_5xx · Network or gateway error. Retry later.\n\nsync · Check integration diagnostics and Core compatibility. Other HTTP codes indicate a rejected request."
+      },
+      "migrate_aliases": {
+        "title": "Use existing Alexa names as Home Assistant aliases",
+        "description": "Select the Alexa names to move to the first alias position. This changes shared names for other voice assistants too. Existing aliases are kept. An existing match moves to the front. Alexa will follow the first alias, replacing the selected UI name and ignoring its YAML name. Categories, access and YAML files stay unchanged. Back up Home Assistant first.",
+        "data": {
+          "entities": "Entity · current first alias → new first alias",
+          "confirm": "Update shared aliases for selected entities"
+        }
       }
     },
     "error": {
@@ -167,7 +183,8 @@
       "invalid_mode": "Select a valid exposure mode.",
       "bad_name": "Use 1–128 printable characters supported by Alexa.",
       "select_one": "Choose at least one entity.",
-      "bad_backup": "Invalid backup. Check the JSON, version and supported values."
+      "bad_backup": "Invalid backup. Check the JSON, version and supported values.",
+      "select_alias": "Select an alias below."
     },
     "abort": {
       "changed": "Cancelled. Review settings and preview again.",
@@ -183,6 +200,14 @@
         "label": "Label only",
         "or": "YAML or label",
         "and": "YAML and label"
+      }
+    },
+    "source": {
+      "options": {
+        "first": "Follow the first Home Assistant alias",
+        "selected": "Choose a specific alias for Alexa",
+        "custom": "Use an Alexa-only name",
+        "auto": "Use YAML if available, otherwise the first alias"
       }
     }
   },

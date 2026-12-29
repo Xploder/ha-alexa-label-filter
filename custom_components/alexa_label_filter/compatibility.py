@@ -13,6 +13,7 @@ from homeassistant.components.alexa.entities import (
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entityfilter import EntityFilter
 
+from .aliases import resolve
 from .exposure import permitted
 
 
@@ -125,7 +126,16 @@ class Hook:
         for uid, fields in overrides.items():
             if (entry := registry.async_get(uid)) and entry.id == uid:
                 eid = entry.entity_id
-                merged[eid] = {**merged.get(eid, {}), **fields}
+                yaml = merged.get(eid, {})
+                values = dict(yaml)
+                if "display_categories" in fields:
+                    values["display_categories"] = fields["display_categories"]
+                name, _ = resolve(self.hass, entry, fields, yaml)
+                if name is None:
+                    values.pop("name", None)
+                else:
+                    values["name"] = name
+                merged[eid] = values
         self.overlay["entity_config"] = merged
 
     def importable(self, overrides):
@@ -141,7 +151,9 @@ class Hook:
             additions = {
                 k: fields[k]
                 for k in ("name", "display_categories")
-                if fields.get(k) and k not in overrides.get(entry.id, {})
+                if fields.get(k)
+                and k not in overrides.get(entry.id, {})
+                and not (k == "name" and "alias_mode" in overrides.get(entry.id, {}))
             }
             if additions:
                 result[eid] = (entry.id, additions)
