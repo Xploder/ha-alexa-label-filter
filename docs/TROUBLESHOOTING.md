@@ -1,0 +1,8 @@
+# Fehlerdiagnose
+
+- **Integration fehlt** – Prüfe den Ordner unter /config/custom_components und starte Core neu. Leere den Browsercache bei veralteten Übersetzungen.
+- **Filterkonflikt** – Prüfe sofort die aktive native YAML. Der exakte Sperrfilter passt nur zu „Nur Label“. In YAML-Modi sind nur einzelne IDs mit getrennter Ausschlussliste erlaubt. Die Integration schreibt keine YAML.
+- **Manuelle Alexa-View fehlt** – Prüfe alexa.smart_home und Core-Version. Die Integration versucht eine erneute Einrichtung. Nach einem Core-Update zuerst den Sperrfilter sicherstellen. Bei einer inkompatiblen API verwende eine geprüfte Core-Version.
+- **Gerät fehlt** – Prüfe beide Labels, Gerätezuordnung, Sichtbarkeit, Registry-Eintrag, native Adapter und Locale. Starte alexa_label_filter.refresh und dann alexa_label_filter.list_exposed. Diagnosezähler werden verzögert aktualisiert. Der tatsächliche Befehl prüft die Registry direkt.
+- **Abgleich** – Lade die Integrationsdiagnose herunter. Bei unavailable prüfe vorhandene Event-Autorisierung, client_id, client_secret und regionale endpoint-Einstellung. Bei failed kontrolliere den Fehlercode. Bei protected prüfe die Änderungen vor jedem weiteren Schritt. Bei stale wiederhole den Abgleich. Bei aktiver Option startet alexa_label_filter.sync einen neuen Lauf. Bei deaktivierter Option nutze die Alexa-Gerätesuche. Die Suche entfernt nicht zwingend alte Geräte.
+- **Zugriff trotz Entzug** – Prüfe YAML-ODER, Geräte-Label, Gruppen, Skripte und parallele Cloud- oder Hersteller-Skills. Bei unerwartetem Zugriff sperre den manuellen Zugang und prüfe die Konfiguration. Gib keine Tokens oder vollständigen Request-Logs weiter.
