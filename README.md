@@ -18,12 +18,12 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels without restarting Home Assistant. Amazon’s device list may take longer to update.
 
-**Experimental 0.1.0 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.1.1 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
 1. Back up your Alexa configuration. For existing allowlists see [Migration and rollback](docs/MIGRATION.md) first.
-2. Copy `custom_components/alexa_label_filter` to your config directory under `custom_components/`. Keep the existing manual skill configuration. For label-only access replace **only** its filter with the following exact deny-all rule.
+2. [Install from Marketplace](docs/INSTALLATION.md#home-assistant-marketplace) using **Add from link** with `https://github.com/Xploder/ha-alexa-label-filter`, or copy the component manually. Keep the existing manual skill configuration. For label-only access replace **only** its filter with the following exact deny-all rule.
 
 ```yaml
 alexa:

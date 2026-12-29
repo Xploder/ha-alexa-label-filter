@@ -4,9 +4,19 @@ You need a working [manual Alexa Smart Home skill](https://www.home-assistant.io
 
 ## Install the files
 
+### Home Assistant Marketplace
+
+1. Open **Settings → Marketplace → Add from link**. Connect GitHub if prompted.
+2. Enter `https://github.com/Xploder/ha-alexa-label-filter` and select **Add**. Choose **Integration** if prompted.
+3. Open **Alexa Label Filter** and install the latest release. For a first installation, configure the fallback below before restarting.
+
+If Marketplace already manages this repository, use **Settings → Updates** and restart Home Assistant after the update. Keep your existing integration entry and labels. [Marketplace](https://www.home-assistant.io/integrations/marketplace/) checks custom repositories every 48 hours while GitHub is connected.
+
+### Manual installation
+
 Copy `custom_components/alexa_label_filter` into the `custom_components` folder in your Home Assistant configuration directory. On Unraid, use the host directory mapped to `/config`. Check that the container can see `/config/custom_components/alexa_label_filter/manifest.json`.
 
-If you use HACS, you can try adding `Xploder/ha-alexa-label-filter` as a custom repository of type **Integration**. HACS installation has not yet been verified.
+A manual file copy alone does not register the repository for Marketplace updates. Back up your configuration and custom component before switching installation methods.
 
 ## Configure the native fallback
 
