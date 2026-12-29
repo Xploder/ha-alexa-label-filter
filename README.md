@@ -46,6 +46,10 @@ YAML modes also accept disjoint exclude_entities. Device inheritance and automat
 
 ## Sidebar dashboard
 
+![Alexa Label Filter dashboard showing sample devices, Alexa names, duplicate name warnings and local sync status](docs/assets/dashboard.png)
+
+*In this example, two lights share the Alexa name “Moon”. Select **Warnings** to find both devices.*
+
 After restarting Home Assistant, open **Alexa Label Filter** in the sidebar or visit `/alexa-label-filter`. The panel appears for administrators when the integration is loaded and the Home Assistant frontend is available. It requires no dashboard YAML or extra card.
 
 - Select a summary count to see exposed entities, blocked entities, warnings or pending changes. Select it again to clear the filter. Warnings include duplicate Alexa names and missing aliases.
