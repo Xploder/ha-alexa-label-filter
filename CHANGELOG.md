@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.4.0.dev0
+## 0.4.0
 
 - Show ordered Home Assistant aliases and the effective name source in English and German.
 - Follow the first alias, select a specific alias, keep a separate Alexa name or inherit YAML.

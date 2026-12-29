@@ -18,7 +18,7 @@
 
 Keep your existing **manual Alexa Smart Home skill**. In Label only mode, add a label to grant access or remove it to block new commands immediately. You can change labels **without restarting Home Assistant**. Amazon’s device list may take longer to update.
 
-**Experimental 0.4.0.dev0 · unreleased · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
+**Experimental 0.4.0 · MIT · Core 2026.12.3+**. Uses private Core internals. Test on a separate instance before connecting a live skill. No additional bridge, HTTP endpoint, Lambda change, account linking or runtime package is required. This does not manage Home Assistant Cloud.
 
 ## Quick start
 
