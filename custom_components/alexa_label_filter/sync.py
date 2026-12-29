@@ -23,7 +23,9 @@ class Sync:
         self.runtime = runtime
         self.hass = runtime.hass
         self.hook = runtime.hook
-        self.store = Store(self.hass, 1, f"{DOMAIN}.{runtime.entry.entry_id}")
+        self.store: Store[dict[str, str]] = Store(
+            self.hass, 1, f"{DOMAIN}.{runtime.entry.entry_id}"
+        )
         # A stored record alone can never authorize a deletion after restart.
         self.seen = set()
         self.known = None

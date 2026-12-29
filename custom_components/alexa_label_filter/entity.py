@@ -2,6 +2,7 @@ from homeassistant.helpers.entity import Entity, EntityCategory
 
 
 class Diagnostic(Entity):
+    platform_domain: str
     _attr_should_poll = False
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 

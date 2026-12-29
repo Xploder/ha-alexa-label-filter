@@ -64,3 +64,39 @@ async def test_failure(sync, status, monkeypatch):
     assert sync.post.call_count == (1 if status == 403 else 3)
     assert not sync.known
     assert sync.hook.allowed("switch.desk")
+
+
+async def test_guard(hass, sync, monkeypatch):
+    reg = er.async_get(hass)
+    reg.async_get_or_create("switch", "demo", "two", suggested_object_id="two")
+    hass.states.async_set("switch.two", "on")
+    reg.async_update_entity("switch.two", labels={"alexa"})
+    await sync.run()
+    assert sync.post.call_count == 2
+    for eid in ("switch.desk", "switch.two"):
+        reg.async_update_entity(eid, labels=set())
+    await sync.run()
+    assert sync.status == "protected"
+    assert sync.post.call_count == 2
+    assert not await sync.deliver("switch.two", "stale")
+    monkeypatch.setattr(sync, "signature", Mock(side_effect=RuntimeError))
+    await sync.run()
+    assert sync.status == "failed"
+    assert sync.post.call_count == 2
+
+
+async def test_cancel(sync):
+    entered = asyncio.Event()
+
+    async def slow(*args, **kwargs):
+        entered.set()
+        await asyncio.sleep(10)
+
+    sync.post.side_effect = slow
+    sync.launch()
+    await asyncio.wait_for(entered.wait(), 1)
+    sync.launch()
+    assert sync.pending
+    await sync.stop()
+    assert sync.task.cancelled()
+    assert not sync.known
