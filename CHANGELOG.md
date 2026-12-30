@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · 0.5.1
+
+- Adapt Alexa display categories to the installed Core schema while preserving existing settings and backups.
+- Preserve multi-category YAML entries and import single-category lists as text.
+- Run compatibility checks on main and pull requests, skipping tag pushes and documentation-only changes.
+
 ## 0.5.0
 
 - Add an English and German admin dashboard with searchable entities, area filters, exposure reasons, warnings and local sync status.

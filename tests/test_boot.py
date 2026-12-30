@@ -1,3 +1,4 @@
+from homeassistant.components.alexa import ALEXA_ENTITY_SCHEMA
 from homeassistant.components.alexa.smart_home import async_handle_message
 from homeassistant.helpers import entity_registry as er
 
@@ -188,7 +189,9 @@ async def test_edit_metadata(hass):
 async def test_import_metadata(hass):
     config = locate(hass)
     yaml = config._config["entity_config"] = {
-        "switch.desk": {"name": "Desk", "display_categories": "EXTERIOR_BLIND"},
+        "switch.desk": ALEXA_ENTITY_SCHEMA(
+            {"name": "Desk", "display_categories": "EXTERIOR_BLIND"}
+        ),
         "light.missing": {"name": "Absent"},
     }
     entry = await setup_editor(hass)
@@ -663,7 +666,9 @@ async def test_alias_migration(hass):
     assert yaml[eid]["name"] == "Previous"
     assert await hass.config_entries.async_reload(entry.entry_id)
     reg.async_update_entity(eid, aliases=["Office"])
-    assert config.entity_config[eid] == {"display_categories": "LIGHT"}
+    assert config.entity_config[eid] == ALEXA_ENTITY_SCHEMA(
+        {"display_categories": "LIGHT"}
+    )
     assert config.should_expose(eid)
     assert (await manage(hass, entry, "import_yaml"))["step_id"] == "import_yaml"
     preview = await manage(hass, entry, "migrate_aliases")
@@ -799,4 +804,36 @@ async def test_no_sync_navigation(hass):
     transfer = await opts.async_configure(flow, {"next_step_id": "transfer"})
     assert "migrate" not in transfer["menu_options"]
     opts.async_abort(flow)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_native_category_formats(hass, monkeypatch):
+    from custom_components.alexa_label_filter import compatibility
+
+    config = locate(hass)
+    entry = await setup_editor(hass)
+    hook = entry.runtime_data.hook
+    uid = er.async_get(hass).async_get("switch.desk").id
+    stored = {uid: {"display_categories": "LIGHT"}}
+    for use_list, expected in ((True, ["LIGHT"]), (False, "LIGHT")):
+        monkeypatch.setattr(compatibility, "_LIST_CATEGORIES", use_list)
+        hook.apply_metadata(stored)
+        assert config.entity_config["switch.desk"]["display_categories"] == expected
+        assert stored[uid]["display_categories"] == "LIGHT"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_import_native_lists(hass):
+    fields = {"name": "Desk", "display_categories": ["LIGHT"]}
+    locate(hass)._config["entity_config"] = {"switch.desk": fields}
+    entry = await setup_editor(hass)
+    hook = entry.runtime_data.hook
+    choices, skipped = hook.importable({})
+    assert not skipped
+    assert choices["switch.desk"][1]["display_categories"] == "LIGHT"
+    fields["display_categories"].append("SWITCH")
+    choices, skipped = hook.importable({})
+    assert skipped == ["switch.desk"]
+    assert choices["switch.desk"][1] == {"name": "Desk"}
+    assert fields["display_categories"] == ["LIGHT", "SWITCH"]
     await hass.config_entries.async_unload(entry.entry_id)

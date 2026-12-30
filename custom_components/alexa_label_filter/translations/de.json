@@ -83,7 +83,7 @@
       },
       "import_yaml": {
         "title": "YAML-Übernahme prüfen",
-        "description": "Prüfe {count} Einträge aus entity_config. Entferne das Häkchen bei Einträgen, die du überspringen möchtest. Ein Strich steht für ein unverändertes Feld. Bestehende UI-Werte, YAML-Dateien und Freigaben bleiben erhalten.\n\nFehlende Registereinträge · {skipped}",
+        "description": "Prüfe {count} Einträge aus entity_config. Entferne das Häkchen bei Einträgen, die du überspringen möchtest. Ein Strich steht für ein unverändertes Feld. Bestehende UI-Werte, YAML-Dateien und Freigaben bleiben erhalten.\n\nFehlender Registereintrag oder mehrere Kategorien in YAML belassen · {skipped}",
         "data": {
           "entities": "Entität · Name · Kategorie",
           "confirm": "Ausgewählte Werte übernehmen"
@@ -273,7 +273,7 @@
       },
       "no_import": {
         "title": "Keine Änderungen",
-        "description": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nOhne Registereintrag übersprungen · {skipped}",
+        "description": "Keine neuen Namen oder Kategorien in der geladenen YAML-Konfiguration.\n\nFehlender Registereintrag oder mehrere Kategorien in YAML belassen · {skipped}",
         "menu_options": {
           "init": "Zum Hauptmenü"
         }

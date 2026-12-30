@@ -104,7 +104,7 @@ def row(runtime, eid, reason):
             {"name": text, "default": raw is er.COMPUTED_NAME} for raw, text in pairs
         ],
         yaml_name=yaml.get("name"),
-        yaml_category=yaml.get("display_categories"),
+        yaml_category=hook.category_text(yaml.get("display_categories")),
     )
     # Compare the displayed metadata and registry identity, excluding transient delivery state.
     item["revision"] = hashlib.sha256(

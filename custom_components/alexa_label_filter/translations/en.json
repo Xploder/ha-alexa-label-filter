@@ -83,7 +83,7 @@
       },
       "import_yaml": {
         "title": "Review YAML import",
-        "description": "Review {count} entries from entity_config. Uncheck any you want to skip. A dash means the field will stay unchanged. Existing UI values, YAML files and access are preserved.\n\nMissing registry entries · {skipped}",
+        "description": "Review {count} entries from entity_config. Uncheck any you want to skip. A dash means the field will stay unchanged. Existing UI values, YAML files and access are preserved.\n\nMissing registry entry or multiple categories kept in YAML · {skipped}",
         "data": {
           "entities": "Entity · name · category",
           "confirm": "Import selected values"
@@ -273,7 +273,7 @@
       },
       "no_import": {
         "title": "No changes made",
-        "description": "No new names or categories in the loaded YAML configuration.\n\nSkipped because no registry entry exists · {skipped}",
+        "description": "No new names or categories in the loaded YAML configuration.\n\nMissing registry entry or multiple categories kept in YAML · {skipped}",
         "menu_options": {
           "init": "Main menu"
         }

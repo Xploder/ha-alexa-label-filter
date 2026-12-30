@@ -3,6 +3,7 @@
 import inspect
 from annotationlib import Format
 
+from homeassistant.components.alexa import ALEXA_ENTITY_SCHEMA
 from homeassistant.components.alexa import smart_home as sh
 from homeassistant.components.alexa import state_report as reports
 from homeassistant.components.alexa.entities import (
@@ -15,6 +16,11 @@ from homeassistant.helpers.entityfilter import EntityFilter
 
 from .aliases import resolve
 from .exposure import permitted
+
+# Probe the installed Core schema without changing stored overrides or backups.
+_LIST_CATEGORIES = isinstance(
+    ALEXA_ENTITY_SCHEMA({"display_categories": "LIGHT"})["display_categories"], list
+)
 
 
 class UnsafeFilter(ValueError):
@@ -103,6 +109,11 @@ class Hook:
             self.config._config = self.original_config
 
     @staticmethod
+    def category_text(value):
+        """Format native YAML categories for the single-category editor."""
+        return ", ".join(value) if isinstance(value, list) else value
+
+    @staticmethod
     def categories():
         return sorted(
             {
@@ -129,7 +140,10 @@ class Hook:
                 yaml = merged.get(eid, {})
                 values = dict(yaml)
                 if "display_categories" in fields:
-                    values["display_categories"] = fields["display_categories"]
+                    category = fields["display_categories"]
+                    values["display_categories"] = (
+                        [category] if _LIST_CATEGORIES else category
+                    )
                 name, _ = resolve(self.hass, entry, fields, yaml)
                 if name is None:
                     values.pop("name", None)
@@ -155,6 +169,14 @@ class Hook:
                 and k not in overrides.get(entry.id, {})
                 and not (k == "name" and "alias_mode" in overrides.get(entry.id, {}))
             }
+            category = additions.get("display_categories")
+            if isinstance(category, list):
+                if len(category) == 1:
+                    additions["display_categories"] = str(category[0])
+                else:
+                    # Keep all native categories in YAML, even when importing a name.
+                    del additions["display_categories"]
+                    missing.append(eid)
             if additions:
                 result[eid] = (entry.id, additions)
         return result, sorted(missing)

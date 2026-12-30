@@ -77,6 +77,8 @@ Saved device changes take effect immediately. You can continue with another task
 
 ## Alexa names and display categories
 
+Core versions can represent a category as text or a list. Existing overrides and backups still store one category per entity. The YAML importer accepts a single category in either format. If Core supports multiple categories on an entity, leave that list in YAML. The importer skips the list and can still copy the name.
+
 - **Edit Alexa name and category** lists devices by Alexa name and entity ID. Select one, check its current discovery values and set either field. For example, give a cover the name `Patio shade` and the category `EXTERIOR_BLIND`. Select the Alexa-only source to type a custom name. Clear the category to inherit its YAML value or Core default. Reset clears both overrides.
 - **Set a category for multiple devices** lets you select several exposed entities, such as all your exterior blinds. Review the current and proposed category for each device before confirming. The change preserves individual names and exposure rules.
 - **Import and migrate → Import names and categories from YAML** previews the fields Home Assistant can copy from `entity_config`. Uncheck entries you want to skip, then confirm. See the [migration guide](docs/MIGRATION.md#import-alexa-names-and-categories).

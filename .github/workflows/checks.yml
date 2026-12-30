@@ -1,7 +1,12 @@
 name: Core compatibility
 on:
   push:
+    branches: [main]
+    paths-ignore: &documentation
+      - "**/*.md"
+      - "docs/**"
   pull_request:
+    paths-ignore: *documentation
   workflow_dispatch:
   schedule:
     - cron: "22 5 * * 1"

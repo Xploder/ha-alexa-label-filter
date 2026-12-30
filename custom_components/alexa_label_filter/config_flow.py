@@ -481,7 +481,9 @@ class Options(OptionsFlowWithReload):
                 "name": safe_text(info.get("name", "—")),
                 "category": ", ".join(info.get("categories", [])) or "—",
                 "yaml_name": safe_text(yaml.get("name", "—")),
-                "yaml_category": yaml.get("display_categories", "—"),
+                "yaml_category": hook.category_text(
+                    yaml.get("display_categories", "—")
+                ),
             },
         )
 
