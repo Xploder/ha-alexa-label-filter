@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.5.1
+## 0.5.1
 
 - Adapt Alexa display categories to the installed Core schema while preserving existing settings and backups.
 - Preserve multi-category YAML entries and import single-category lists as text.
